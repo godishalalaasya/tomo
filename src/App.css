@@ -1,0 +1,166 @@
+:root {
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #2e4a3a;
+  background: transparent;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  cursor: grab;
+}
+
+.app:active {
+  cursor: grabbing;
+}
+
+.sprout-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+
+.sprout {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 50% 70%;
+  will-change: transform;
+  transition: transform 1800ms cubic-bezier(0.37, 0, 0.2, 1);
+}
+
+.sprout__eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 110ms ease;
+}
+
+.app.is-breathing .sprout {
+  transform: translateY(-4px) scale(1.006);
+}
+
+.app.is-blinking .sprout__eye {
+  transform: scaleY(0.08);
+}
+
+.sprout__mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.app.is-paused .sprout *,
+.app.reduced-motion .sprout * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprout * {
+    transition: none !important;
+  }
+}
+
+.hud {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 12px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(106, 169, 130, 0.35);
+  background: rgba(255, 250, 246, 0.92);
+  box-shadow: 0 8px 24px rgba(63, 107, 82, 0.12);
+  color: #3e5c4b;
+  font-size: 11px;
+  line-height: 1;
+  cursor: default;
+}
+
+.hud__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #6fcf97;
+  box-shadow: 0 0 0 3px rgba(111, 207, 151, 0.16);
+  flex: none;
+}
+
+.hud__dot.is-paused {
+  background: #f2b880;
+  box-shadow: 0 0 0 3px rgba(242, 184, 128, 0.18);
+}
+
+.hud__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.hud button {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-weight: 600;
+  color: #3e5c4b;
+  background: rgba(185, 232, 202, 0.55);
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.hud button:hover {
+  background: rgba(155, 214, 176, 0.75);
+}
+
+.hud button:active {
+  transform: translateY(1px);
+}
+
+.hud button:focus-visible {
+  outline: 2px solid #6cb389;
+  outline-offset: 2px;
+}
