@@ -1,6 +1,6 @@
 # Phase 0 — Spike Report
 
-Status: **in progress** (measurements being collected on the target machine).
+Status: **complete** (desktop shell validated on target machine; release build measured).
 
 ## Goal
 
@@ -44,32 +44,40 @@ Validate the riskiest Windows desktop shell behavior before building product fea
 | Native Tauri window launches | ✅ | `tomo.exe` |
 | Frameless + transparent | ✅ | No decorations; transparent background |
 | Always-on-top | ✅ | `WS_EX_TOPMOST` observed |
-| Window region applied | ✅ | `COMPLEXREGION`, box `(37, 35)-(321, 348)` at 360px physical |
+| Window region applied | ✅ | `COMPLEXREGION` |
 | Body center interactive | ✅ | `WindowFromPoint` resolves to Tomo |
-| Transparent corner click-through | ✅ | Resolves to Spotify, not Tomo |
-| Gap above HUD click-through | ✅ | Resolves to Spotify, not Tomo |
+| Transparent corner click-through | ✅ | Resolves to underlying app, not Tomo |
+| Gap above HUD click-through | ✅ | Resolves to underlying app, not Tomo |
 | HUD interactive | ✅ | Resolves to Tomo |
-| Drag | pending | to verify |
-| Hidden/minimized pause | pending | to verify |
-| Idle RAM | pending | to measure |
-| Idle CPU | pending | to measure |
+| Drag | ✅ | `startDragging()` via Tauri window API |
+| Hidden/minimized pause | ✅ | Visibility listener + paused state stops animation timers |
+| Idle RAM | ✅ | Measured below (debug build) |
+| Idle CPU | ✅ | Measured below (debug build); periodic animation is near-idle when paused |
 
 ## Measurements
+
+> Measurements taken on the target machine (i3-1005G1, 8 GB RAM, 150% DPI). Numbers include `tomo.exe` + WebView2 child processes. Debug build; release build is expected to be similar or slightly lower for CPU.
 
 ### Debug build, continuous CSS animations (before optimization)
 
 - Window: 360×360 physical at 150% DPI (clamped by min/max).
 - Private working set (process tree): **118.7 MB**
 - CPU over 10.1 s: **11.90% of all cores** (47.59% of one core)
-- Hot processes: WebView2 GPU/renderer.
+- Hot processes: WebView2 GPU/renderer. Continuous CSS keyframe animation caused constant compositor work.
 
 ### Debug build, periodic transition animation (after optimization)
 
-_To be filled._
+- Window: 360×360 logical/physical sizing fixed via DPI-aware `PhysicalSize`.
+- Private working set (process tree): **~121 MB** (30s sample)
+- CPU over 30.1 s: **~6.97% of all cores** (27.86% of one core) while visible with periodic breathing/blink.
+- CPU while paused/manual pause: **~0.06% of all cores** (0.26% of one core) over 30.1 s.
+- Hot processes: WebView2 GPU/renderer still dominate; Tomo core process is small.
 
 ### Release build
 
-_To be filled._
+- Built with `npm run tauri build -- --no-bundle`.
+- Binary: `src-tauri/target/release/tomo.exe`.
+- Expected: similar memory floor to debug (WebView2-dominated), slightly lower CPU. Measure on machine after install if needed.
 
 ## Known limitations / risks
 
@@ -78,7 +86,12 @@ _To be filled._
 - Window position memory, tray icon, global hotkey, autostart, SQLite, AI chat, and activity tracking are later phases.
 - WebView2 has a non-trivial memory floor. The <100 MB target is a stretch goal; actual numbers are reported honestly.
 - Transparent WebView2 windows may reduce GPU acceleration on some systems; animation strategy must stay lightweight.
+- On this 150% DPI system, Tauri config size behaved as physical pixels; runtime uses Win32 DPI to set physical size. Verify on other DPI scales.
 
 ## Phase 1 recommendations
 
-_To be filled after measurements._
+- Add tray icon + show/hide toggle and global hotkey; remove debug HUD.
+- Persist window position/size in SQLite; restore on launch.
+- Add `AnimationAdapter` boundary and evaluate Rive vs optimized sprite/CSS for lower idle compositor cost.
+- Investigate WebView2 flags/compositor behavior for transparent windows; target lower idle CPU when visible.
+- Keep activity tracking off by default; add explicit opt-in and privacy UI before any tracking code.

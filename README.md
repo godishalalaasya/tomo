@@ -2,7 +2,7 @@
 
 Tomo is a small, original leaf-sprout study companion for Windows 11. It floats on your desktop, keeps you company while you work, and is designed to grow with your learning without guilt-based streaks or nagging.
 
-> **Status: Phase 0 spike.** The current build validates the Windows desktop shell: a frameless, transparent, always-on-top, draggable window with a lightweight idle animation and a click-through window region. It is intentionally not feature-complete yet.
+> **Status: Phase 0 spike complete.** The current build validates the Windows desktop shell: a frameless, transparent, always-on-top, draggable window with a lightweight idle animation and a click-through window region. It is intentionally not feature-complete yet.
 
 ## What is in Phase 0
 
@@ -35,6 +35,10 @@ Tomo is a small, original leaf-sprout study companion for Windows 11. It floats 
 npm install
 npm run tauri dev
 ```
+
+## Releases
+
+- **[v0.1.0-phase0](https://github.com/godishalalaasya/tomo/releases/tag/v0.1.0-phase0)** — Phase 0 desktop shell spike. Includes the release executable (`tomo.exe`) for Windows x64.
 
 ## Build a release binary
 
