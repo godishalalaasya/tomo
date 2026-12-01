@@ -1,119 +1,49 @@
-mod window_region;
+use tauri::{LogicalSize, Manager};
 
-use std::io;
-use std::time::Duration;
-
-use tauri::{Emitter, Manager, PhysicalSize, WebviewWindow};
-use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
-
-#[tauri::command]
-fn apply_logical_size(window: WebviewWindow, logical: f64) -> Result<(), String> {
-    let hwnd = window.hwnd().map_err(|error| error.to_string())?.0;
-    let dpi = unsafe { GetDpiForWindow(hwnd) };
-    let scale = dpi as f64 / 96.0;
-    let physical = (logical * scale).round() as u32;
-    window
-        .set_size(PhysicalSize::new(physical, physical))
-        .map_err(|error| error.to_string())?;
-    window.center().map_err(|error| error.to_string())?;
-    Ok(())
-}
-
-#[tauri::command]
-fn apply_window_region(window: WebviewWindow) -> Result<(), String> {
-    window_region::apply_to_window(&window)
-}
-
-/// Experimental comparison path. Applies the same region to WebView2 child windows.
-#[tauri::command]
-fn apply_window_region_children(window: WebviewWindow) -> Result<(), String> {
-    let hwnd = window.hwnd().map_err(|error| error.to_string())?.0;
-    window_region::apply_to_hwnd_with_children(hwnd)
-}
-
-#[tauri::command]
-fn debug_window_info(window: WebviewWindow) -> Result<String, String> {
-    window_region::debug_info(&window)
-}
-
-/// Phase 0 only: hide for a fixed duration so we can measure paused idle behavior.
-/// Phase 1 replaces this with the real tray/hotkey visibility flow.
-#[tauri::command]
-fn hide_for_test(window: WebviewWindow, ms: u64) -> Result<(), String> {
-    let window = window.clone();
-    std::thread::spawn(move || {
-        let _ = window.emit("tomo://visibility", false);
-        if let Err(error) = window.hide() {
-            eprintln!("hide_for_test: hide failed: {error}");
-        }
-
-        std::thread::sleep(Duration::from_millis(ms));
-
-        if let Err(error) = window.show() {
-            eprintln!("hide_for_test: show failed: {error}");
-        }
-        let _ = window.set_focus();
-        let _ = window.emit("tomo://visibility", true);
-    });
-
-    Ok(())
-}
+const DEFAULT_WIDTH: f64 = 1180.0;
+const DEFAULT_HEIGHT: f64 = 760.0;
+const MIN_WIDTH: f64 = 980.0;
+const MIN_HEIGHT: f64 = 640.0;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![
-            apply_logical_size,
-            apply_window_region,
-            apply_window_region_children,
-            debug_window_info,
-            hide_for_test
-        ])
         .setup(|app| {
-            let window = app.get_webview_window("main").ok_or_else(|| {
-                io::Error::new(io::ErrorKind::NotFound, "main window not found")
-            })?;
+            let Some(window) = app.get_webview_window("main") else {
+                return Ok(());
+            };
 
-            // Tauri's config size is treated as physical pixels on this Windows build.
-            // Use the Win32 DPI for the actual window, then convert 360 logical px.
-            let hwnd = window.hwnd()?.0;
-            let dpi = unsafe { GetDpiForWindow(hwnd) };
-            let scale = dpi as f64 / 96.0;
-            let physical = (360.0 * scale).round() as u32;
-            #[cfg(debug_assertions)]
-            eprintln!("Tomo window DPI: {dpi}, scale: {scale}, physical size: {physical}");
-            window.set_size(PhysicalSize::new(physical, physical))?;
-            window.center()?;
+            let scale = window.scale_factor().unwrap_or(1.0);
+            let mut width = DEFAULT_WIDTH;
+            let mut height = DEFAULT_HEIGHT;
 
-            // The frontend shows the window after it has applied the final size and region.
-            // This fallback makes sure the companion appears even if the frontend is slow.
-            let show_window = window.clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(2000));
-                let _ = show_window.show();
-            });
+            let monitor = window
+                .primary_monitor()
+                .ok()
+                .flatten()
+                .or_else(|| window.current_monitor().ok().flatten());
 
-            // Keep the frontend's animation pause state in sync with minimize/restore.
-            let visibility_window = window.clone();
-            window.on_window_event(move |event| {
-                if let tauri::WindowEvent::Resized(_) = event {
-                    if let Ok(minimized) = visibility_window.is_minimized() {
-                        let _ = visibility_window.emit("tomo://visibility", !minimized);
-                    }
+            if let Some(monitor) = monitor {
+                let work_area = monitor.work_area();
+                let work_width = work_area.size.width as f64 / scale;
+                let work_height = work_area.size.height as f64 / scale;
+                // A hidden/early window can report a degenerate work area before
+                // the compositor knows the real monitor. Ignore nonsense instead
+                // of shrinking the app to a 15x15 sliver.
+                if work_width >= 640.0 && work_height >= 480.0 {
+                    width = width.min(work_width);
+                    height = height.min(work_height);
                 }
-            });
+            }
 
-            // Apply a conservative region early; the frontend reapplies it once WebView2 is ready.
-            // Raw pointers are not Send, so carry the handle as usize across the thread boundary.
-            let hwnd = window.hwnd()?.0 as usize;
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(1200));
-                let hwnd = hwnd as HWND;
-                if let Err(error) = window_region::apply_to_hwnd(hwnd) {
-                    eprintln!("initial window region error: {error}");
-                }
-            });
+            let min_width = MIN_WIDTH.min(width);
+            let min_height = MIN_HEIGHT.min(height);
+
+            let _ = window.set_min_size(Some(LogicalSize::new(min_width, min_height)));
+            let _ = window.set_size(LogicalSize::new(width, height));
+            let _ = window.unmaximize();
+            let _ = window.center();
+            let _ = window.show();
 
             Ok(())
         })

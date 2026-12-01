@@ -1,0 +1,307 @@
+# Tomo Roadmap
+
+Tomo is a private, local-first Windows study companion: an original boar-masked
+warrior who hypes up deliberate practice without guilt, streaks, surveillance,
+or nagging.
+
+Phase 0 stays frozen as the desktop-shell spike. This roadmap covers Phase 1
+onward.
+
+## Product rules
+
+- **Original character and art.** Tomo is an original boar-masked warrior
+  inspired by Taisho-era demon-hunter fantasy. No official Demon Slayer artwork,
+  logos, sprites, voice lines, or voice clones are used or downloaded.
+- **Explicit progress only.** Ranks, looks, and topic progress change only when
+  the user explicitly records an update. Passive activity awareness never awards
+  progress.
+- **No shame, no nagging.** Tomo is loud, boastful, competitive, and warm. He
+  mocks the size of the mountain, never the user. Missed goals are not mentioned
+  unless the user asks.
+- **Private by default.** The GitHub repository stays private. The app is local
+  first, has no account, and makes no network calls unless the user explicitly
+  opts into a cloud voice provider.
+- **Quiet hours and notification budget are product requirements**, not polish.
+- **The user owns the study path.** Subjects, topics, milestones, statuses, and
+  order change only through explicit user actions. AI may propose path changes,
+  but every change needs per-item approval and AI can never overwrite the path.
+- **Sessions start only by user action.** Auto-starting the next Pomodoro phase
+  is an optional setting, never a surprise. A session is logged only after the
+  user confirms it.
+- **The character is replaceable.** Views render through `AnimationAdapter`, so
+  an original sprite sheet or Rive asset can replace the Phase 1 SVG renderer.
+
+## Theme and character direction
+
+### Palette
+
+| Token | Value | Use |
+|---|---|---|
+| Deep indigo | `#080b12` | App background |
+| Indigo panel | `#101725` | Panels and cards |
+| Teal | `#4ec9b0` | Eyes, live state, success |
+| Ember orange | `#f07a3e` | Primary action, energy, rank accents |
+| Cream | `#f2e8d5` | Primary text |
+| Muted gold | `#d8b26a` | Taisho-era ornament, secondary accent |
+
+The look is darker and bolder than the Phase 0 sprout: deep indigo surfaces,
+teal eyes, ember highlights, serif display type, a restrained woven pattern,
+and one clear action per view. It should feel like a quiet training room, not
+a wall of KPI cards.
+
+### Character
+
+- Original small boar-masked warrior: cream boar mask, indigo haori, teal eyes,
+  ember facial marks.
+- Six moods: `idle`, `happy`, `sleepy`, `thinking`, `encouraging`, `celebrating`.
+- Growth unlocks new original looks and ranks as topics are completed.
+- Moods are part of the renderer contract, not hard-coded into views.
+
+## Phases
+
+| Phase | Name | Status |
+|---|---|---|
+| 0 | Desktop shell spike | Complete, frozen |
+| 1 | Character shell, app foundation, and summon control | In progress (`v0.2.0` foundation; summon control pending) |
+| 2 | Stunts and personality | Planned |
+| 3 | Editable study path, ranks, and growth | Planned |
+| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
+| 5 | Voice | Planned |
+| 6 | Hardening and release | Planned |
+
+The numbering is a sequence, not a calendar. Stunts follow the character shell,
+and Voice follows activity awareness, as required.
+
+### Phase 0 — Desktop shell spike (complete, frozen)
+
+Validated the riskiest Windows behavior: frameless transparent window,
+click-through region, drag, idle animation pause, and measured RAM/CPU on the
+target machine. See [phase-0-report.md](./phase-0-report.md). Do not rewrite
+Phase 0 history.
+
+### Phase 1 — Character shell, app foundation, and summon control (current)
+
+Deliver a proper resizable Windows app rather than a floating popup.
+
+**App foundation (in v0.2.0)**
+
+- 1180×760 logical window (DPI-aware, clamped to the monitor work area on small
+  displays) with a custom titlebar, minimum 980×640, not always-on-top, no
+  transparency.
+- Today, Focus room, Study log, Progress, and Settings views.
+- Local tasks, focus sessions, preferences, and daily goal with local
+  persistence and a clear-data action.
+- Original boar-masked warrior with the six-mood contract.
+- `AnimationAdapter` boundary and documented sprite/Rive swap path.
+- Deep indigo / teal / ember palette, Taisho-era serif display type, restrained
+  ornament.
+- Loud, boastful, warm copy; no guilt or streak language.
+- Reduced-motion support and periodic idle animation instead of continuous
+  compositor work.
+- Released as `v0.2.0`; the release build measured 166.8 MB private working set
+  and 0.81% of all cores visible idle. See
+  [phase-1-report.md](./phase-1-report.md).
+
+**Summon control (remaining in Phase 1)**
+
+- Configurable summon hotkey with a short entrance animation.
+- Tray icon click shows the app; compact mode wakes on click.
+- Three visibility modes in Settings:
+  - **Always visible** — normal app window behavior.
+  - **Only when I call him** — Tomo never appears on his own; only the hotkey,
+    tray click, or an explicit in-app action can show him.
+  - **Hidden until a timer/reminder** — stays out of the way until a timer or a
+    scheduled appearance fires.
+- In "Only when I call him" mode, Tomo never self-appears for stunts, idle
+  prompts, or scheduled appearances.
+- Scheduled appearances themselves are created and edited in Phase 4, and must
+  respect the visibility mode, quiet hours, notification budget, focus sessions,
+  fullscreen apps, and DND.
+- Hiding to tray must not recreate the WebView2 process, and idle animation must
+  suspend while hidden.
+
+**Exit criteria:** window controls and edge resizing work; tasks and sessions
+persist across restarts; reduced motion disables idle movement; summon hotkey,
+tray click, compact wake, and all three visibility modes work; "Only when I call
+him" is proven never to self-show; release build runs on the target i3/8GB
+machine; RAM/CPU measured and recorded.
+
+### Phase 2 — Stunts and personality
+
+Short, event-driven animations that make the companion feel alive without
+turning the desktop into a circus.
+
+- Start with 3–5 stunts from: front flip, boar charge across the window,
+  shadow-boxing, victory pose, stretch/yawn, tumble when dragged.
+- Trigger on explicit events: task completed, focus session completed, rank-up,
+  long idle, or drag release.
+- Frequency setting: off, rare, normal, extra. Default rare.
+- Suppress automatically during focus sessions, fullscreen apps, quiet hours,
+  do-not-disturb, and when the window is hidden or minimized.
+- Reduced motion disables flips, charges, and other large movements; small
+  mood reactions remain.
+- One stunt at a time, no looping particles, and no stunt that blocks input.
+- Notification budget: at most three proactive interruptions per day by
+  default; never mention missed goals.
+
+**Exit criteria:** all suppression rules tested; frequency and reduced-motion
+settings persist; stunts add no idle CPU; peak animation cost measured.
+
+### Phase 3 — Editable study path, ranks, and growth
+
+The study path is the user's source of truth. Progress is a record of explicit
+user updates, not inferred activity.
+
+**Editable path**
+
+- Subjects contain topics; topics can contain milestones. The user can create,
+  rename, reorder, split, and delete any subject, topic, or milestone at any
+  time.
+- Split means breaking one topic or milestone into smaller pieces without losing
+  its notes or history.
+- Status changes only through an explicit user action. No timer, completion, or
+  awareness signal silently marks a topic done.
+- Optional notes and due dates per topic.
+- AI may suggest path changes, but:
+  - suggestions are inert proposals, never applied automatically;
+  - the user approves or rejects each suggested change;
+  - AI can never overwrite, delete, reorder, or re-status an existing path item
+    without that explicit approval;
+  - every accepted change is reversible with undo.
+- Daily plans, challenges, rank-ups, summaries, and the Focus room's "link to
+  topic" control all read from the same current path. If the path changes, those
+  surfaces reflect the change rather than a cached copy.
+
+**Ranks and growth**
+
+- Manual "update progress" and "mark complete" actions, with undo.
+- Original ranks that never decay from inactivity and never punish a missed day.
+- Unlockable original looks (mask variants, haori palettes, stunts) tied to
+  completed topics and milestones.
+- Rank-up celebrations use the same notification budget and quiet hours as
+  stunts.
+- No streak debt, no loss mechanics, no passive awards.
+
+**Exit criteria:** all path edit actions (create/rename/reorder/split/delete)
+are tested and persist; status changes only from explicit user actions; AI
+suggestions cannot mutate the path without per-change approval; derived plans
+and summaries read the current path; notes and due dates persist; no code path
+awards progress from activity awareness or passive completion; ranks and unlocks
+persist; clear-data resets them; copy review passes the no-shame checklist.
+
+### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro
+
+#### Activity awareness (opt-in)
+
+Context for when Tomo should stay quiet, not a surveillance feature.
+
+- Off by default, behind an explicit opt-in screen.
+- Detect only what is needed for suppression and presence: focus session active,
+  fullscreen app, system idle, quiet hours, do-not-disturb.
+- No keystroke logging, screen capture, content reading, or browsing history.
+- No progress awards from awareness signals.
+- Event-driven where possible; otherwise low-frequency polling with a documented
+  interval.
+
+#### Scheduled appearances
+
+- Create, edit, enable, and delete scheduled appearances (for example, "6 PM
+  study session").
+- A schedule can show Tomo, start a prompt, or offer a Pomodoro preset; it never
+  starts a session on its own.
+- Schedule behavior respects the Phase 1 visibility mode. In "Only when I call
+  him" mode, scheduled appearances are queued as a quiet indicator, not a
+  self-appearing character.
+- Suppress or defer during focus sessions, fullscreen apps, quiet hours, DND,
+  and when the notification budget is exhausted.
+- Catch-up behavior is explicit: skipped appearances are either dropped or
+  surfaced as a single non-nagging note, never replayed as a pile of alerts.
+
+#### Custom Pomodoro
+
+- Editable focus length, short break, long break, and rounds before a long break.
+- Save, rename, and delete custom presets. Ship the classic 25/5 as a default
+  preset; user presets are theirs to edit.
+- Pause, extend, skip break, or end early with no penalty and no guilt copy.
+- Auto-start of the next phase is a setting; default off so sessions start only
+  by explicit user action.
+- Link a focus session to a path topic. The session is logged only after the
+  user confirms it; canceling the confirmation logs nothing.
+- Break suggestions come from Tomo, with an optional gentle sound or bubble.
+  Both are opt-in and respect quiet hours, DND, and reduced motion.
+- Sessions start only by user action. Schedules and reminders can prompt, never
+  auto-start.
+
+**Exit criteria:** awareness is off by default and disabling removes all effects;
+scheduled appearances can be created/edited/deleted and obey visibility mode,
+quiet hours, DND, focus, fullscreen, and notification budget; custom presets
+persist; pause/extend/skip/end-early have no penalty; auto-start is opt-in;
+sessions link to path topics and are logged only after confirmation; break
+sound/bubble is optional; no session ever starts without a user action; no
+network calls unless a cloud provider is explicitly enabled.
+
+### Phase 5 — Voice
+
+Push-to-talk only. Tomo never listens in the background.
+
+- Push-to-talk hotkey, visible microphone indicator while capture is active.
+- No audio stored by default. Transcript retention is a separate explicit
+  choice.
+- Text-to-speech replies with a mute toggle and voice/speed controls.
+- Provider interfaces for swappable STT and TTS:
+  - Windows built-in speech as the default.
+  - Cloud voice only as explicit opt-in, with a clear notice that audio/text is
+    sent to the provider.
+  - Local models as a stretch goal, clearly marked as heavy on an 8 GB machine.
+- No cloning of any real voice actor; only original or licensed synthetic
+  voices.
+
+**Exit criteria:** microphone never opens without push-to-talk; indicator and
+mute work; provider swap does not change UI; privacy notice shown before the
+first cloud request; no audio files left behind; RAM impact recorded.
+
+### Phase 6 — Hardening and release
+
+- Tray menu, window position and size memory, optional autostart, and optional
+  start-hidden-to-tray behavior.
+- Crash-safe local persistence and clear-data verification.
+- Installer and portable release artifacts with checksums.
+- Performance pass on the target machine and honest release notes.
+- Final privacy, accessibility, and originality review.
+
+## RAM / CPU impact on the target machine (i3-1005G1, 8 GB)
+
+Phase 0 baseline: ~121 MB private working set and ~6.97% of all cores while
+visible with periodic animation, dropping to ~0.06% when paused. WebView2
+dominates the memory floor.
+
+Phase 1 `v0.2.0` release: **166.8 MB private working set** over 60 seconds
+(169.8 MB over 30 seconds), **0.81% of all cores** visible idle (0.56–1.85%
+across samples), and **0.18%** with reduced motion, across the seven-process
+tree. WebView2 accounts for about 162 MB. This is inside the visible budgets;
+the hidden ≤0.5% gate still needs tray/summon hiding.
+
+| Area | Expected impact | Guardrail |
+|---|---|---|
+| Phase 1 app shell UI | Measured 166.8 MB private working set in `v0.2.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
+| Summon hotkey, tray icon, show/hide | +2–6 MB app memory; global hotkey is OS-driven; hidden window should suspend work | Event-driven only; no polling; never recreate WebView2 on show/hide; measure hidden and visible states |
+| Compact mode / entrance animation | +0–2 MB; short CPU burst on summon | One short animation; no loop; disabled under reduced motion |
+| Scheduled appearances | <1 MB; one wake timer per schedule | Timer-driven, no per-second polling; suppress in focus/fullscreen/quiet/DND; no replay pile-up |
+| Custom Pomodoro presets | <1 MB; timer work only while a phase is active | 1 Hz interval only during a session; no idle timer; no audio loop |
+| Editable study path and notes | <2 MB | Local JSON or SQLite; no background jobs; undo journal is bounded |
+| AI path suggestions (future, opt-in) | Negligible local memory for cloud API; a local model is 1–4 GB+ and unsuitable as a default on 8 GB | Cloud only on explicit request with a clear data-sent notice; suggestions are pending proposals, never auto-applied; no local model by default |
+| Idle animation | Near-zero when paused; periodic transitions while visible | No continuous keyframe loops; ≤2% all-core CPU visible idle |
+| Stunts (CSS/SVG) | +0–2 MB; short CPU bursts | One at a time, ≤2 s, disabled when hidden/fullscreen/focus/quiet/DND/reduced motion |
+| Stunts (Rive, optional) | +10–25 MB runtime/textures, GPU work | Only after measuring; keep SVG fallback |
+| Growth data | <1 MB | JSON or SQLite; no background jobs |
+| Activity awareness | <5 MB | Event-driven or ≥5 s polling; off by default |
+| Windows built-in TTS/STT | Low app overhead; OS speech services | Push-to-talk only; no persistent audio |
+| Cloud voice | Negligible local memory | Explicit opt-in; clear data-sent notice |
+| Local STT/TTS models | 200 MB–2 GB+, not appropriate for everyday 8 GB use | Stretch goal only; off by default |
+
+## Related documents
+
+- [Definition of Done](./definition-of-done.md)
+- [Phase 0 report](./phase-0-report.md)
+- [Phase 1 report](./phase-1-report.md)
+- [Character animation adapter](../src/character/README.md)

@@ -1,0 +1,175 @@
+# Definition of Done
+
+These are release gates for Phase 1 onward. Phase 0 is complete and stays as
+recorded in [phase-0-report.md](./phase-0-report.md).
+
+## Every release
+
+### Runs on the target machine
+
+- Launches as a normal resizable Windows app on the i3-1005G1 / 8 GB target.
+- No console window, no transparent popup, no click-through region.
+- Titlebar drag, double-click maximize, minimize, maximize/restore, close, and
+  edge/corner resize work.
+- Release build is produced with `npm run tauri build -- --no-bundle`.
+
+### Performance is measured, not guessed
+
+- Private working set and idle CPU are measured for the release process tree,
+  including WebView2 children.
+- Idle CPU is ≤2% of all cores while visible with periodic animation and ≤0.5%
+  when hidden or paused.
+- Private working set target is ≤200 MB (stretch: ≤160 MB).
+- Stunts, if present, are short bursts with no idle CPU cost and no continuous
+  particle loops.
+- Summon hotkey, tray icon, and hidden/compact mode add no polling loop and do
+  not recreate WebView2; hidden idle CPU stays under the 0.5% gate.
+- Scheduled appearances use wake timers, not per-second polling; custom Pomodoro
+  work only ticks while a phase is active.
+- Voice/activity phases record their incremental RAM/CPU in the release notes.
+
+### User control and data ownership
+
+- The study path is edited only by the user. AI suggestions are inert proposals
+  requiring per-change approval and can never overwrite, delete, reorder, or
+  re-status path items on their own.
+- Topic status changes only through explicit user action; no timer, activity
+  signal, or AI action changes it silently.
+- Every path edit (create, rename, reorder, split, delete) is reversible with
+  undo, including accepted AI suggestions.
+- Daily plans, challenges, rank-ups, summaries, and session topic links read
+  from the current path rather than a stale copy.
+- Sessions start only by user action. Auto-start of the next Pomodoro phase is
+  an explicit setting and is off by default.
+- A focus session is logged only after the user confirms it; canceling the
+  confirmation leaves no session record.
+- In "Only when I call him" visibility mode, Tomo never appears on his own for
+  stunts, idle prompts, or scheduled appearances.
+
+### Privacy and trust
+
+- No account, no telemetry, no network calls unless the user explicitly enables
+  a cloud provider.
+- No always-listening microphone. Push-to-talk is the only capture path.
+- Audio is not stored by default; any transcript retention is explicit.
+- Activity awareness is opt-in and never awards progress.
+- AI path suggestions require an explicit request, a clear data-sent notice
+  before any cloud call, and per-change approval. A local model is never the
+  default on the 8 GB target.
+- Local data can be cleared from Settings, and clearing it is verified.
+- The GitHub repository remains private.
+- No official Demon Slayer artwork, sprites, logos, voice lines, or cloned real
+  voices are included or downloaded.
+
+### Personality and tone
+
+- Copy is loud, boastful, competitive, and warm.
+- No guilt, shame, streak debt, loss mechanics, or "you failed" language.
+- No nagging about missed goals or incomplete tasks.
+- Notification budget and quiet hours are respected by every proactive message
+  or animation.
+- Reduced motion, mute, and frequency controls are available and persist.
+
+### Character and animation
+
+- Every renderer implements all six moods: `idle`, `happy`, `sleepy`,
+  `thinking`, `encouraging`, `celebrating`.
+- Views render through `AnimationAdapter`; no view imports a concrete renderer.
+- Swapping in an original sprite sheet or Rive asset requires no view changes.
+- Reduced motion disables large movements and looping idle motion.
+- Character art and looks are original.
+
+### UX and accessibility
+
+- Keyboard navigation reaches every control; focus states are visible.
+- Text contrast and hit targets are usable at 150% Windows scaling.
+- Empty states explain the next action without pressure.
+- The layout holds at the 980×640 minimum window size.
+- Timer, task, session, and settings changes persist across restart.
+
+### Documentation and release
+
+- README reflects the current phase and the private-repo status.
+- Roadmap and Definition of Done are current.
+- Phase report or release notes include what changed, known limitations, and
+  measured performance.
+- Release includes the Windows x64 executable and a short changelog.
+- Git working tree is clean and the commit is pushed to the private repository.
+
+## Phase-specific gates
+
+### Phase 1 — Character shell, app foundation, and summon control
+
+- App shell with Today, Focus room, Study log, Progress, Settings.
+- Local tasks, sessions, daily goal, focus duration, and reduced motion.
+- Original boar-masked character and the six-mood adapter boundary.
+- Deep indigo / teal / ember theme and hype-style copy.
+- Custom titlebar and edge resizing with correct logical-pixel sizing at 150%
+  DPI and on smaller work areas.
+- Configurable summon hotkey with entrance animation; tray click shows the app;
+  compact mode wakes on click.
+- Visibility modes Always visible / Only when I call him / Hidden until a
+  timer/reminder.
+- "Only when I call him" never self-shows; hiding to tray does not recreate
+  WebView2.
+- v0.2.0 release notes and performance measurement (app foundation; summon
+  control may ship in a later Phase 1 build). Measured results are recorded in
+  [phase-1-report.md](./phase-1-report.md).
+
+### Phase 2 — Stunts
+
+- 3–5 stunts with explicit triggers.
+- Frequency setting (off / rare / normal / extra).
+- Suppression during focus, fullscreen, quiet hours, DND, hidden/minimized, and
+  reduced motion.
+- No stunt blocks input or runs more than once at a time.
+- Measured peak CPU and memory impact.
+
+### Phase 3 — Editable study path and growth
+
+- Create, rename, reorder, split, and delete subjects, topics, and milestones;
+  every action persists and is undoable.
+- Optional notes and due dates per topic persist.
+- Status changes only from explicit user actions; no passive or AI-driven status
+  changes.
+- AI path suggestions are proposals only, require per-change approval, never
+  overwrite the path, and are reversible.
+- Daily plans, challenges, rank-ups, summaries, and session links read from the
+  current path.
+- Ranks unlock original looks; no decay from missed days.
+- Undo and clear-data paths tested.
+- No passive awards from activity awareness.
+
+### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro
+
+- Activity awareness off by default and behind a clear opt-in; only
+  suppression/presence signals; disabling it removes all effects; no progress
+  awards.
+- Scheduled appearances can be created, edited, enabled, and deleted; they obey
+  visibility mode, quiet hours, DND, focus, fullscreen, and notification budget;
+  skipped appearances do not replay as a pile-up.
+- Custom Pomodoro: editable focus, short break, long break, and rounds; save,
+  rename, and delete presets with classic 25/5 shipped; pause, extend, skip
+  break, and end early have no penalty.
+- Auto-start of the next phase is an explicit setting, off by default; no
+  session starts without user action.
+- Sessions link to a path topic and are logged only after user confirmation.
+- Break suggestions from Tomo, optional gentle sound or bubble, both opt-in and
+  suppressed by quiet hours/DND/reduced motion.
+- Measured incremental RAM/CPU.
+
+### Phase 5 — Voice
+
+- Push-to-talk only, with a visible microphone indicator.
+- TTS mute toggle and provider abstraction.
+- Windows built-in speech by default.
+- Cloud voice requires explicit opt-in and a clear data-sent notice.
+- No audio stored by default; no real-voice cloning.
+- Local model option, if shipped, is clearly labelled as heavy for 8 GB and is
+  never enabled by default.
+
+### Phase 6 — Hardening
+
+- Tray menu, position/size memory, optional autostart, optional start hidden.
+- Installer and portable artifact with checksums.
+- Final privacy, originality, accessibility, and performance review.

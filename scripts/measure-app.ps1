@@ -1,0 +1,135 @@
+param(
+    [string]$Exe = "C:\Users\user\tomo\src-tauri\target\release\tomo.exe",
+    [int]$Seconds = 30
+)
+
+$ErrorActionPreference = "Stop"
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class TomoMeasure {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder s, int max);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, StringBuilder s, int max);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+  // .NET's MainWindowHandle can resolve to Tauri's hidden helper window.
+  // Pick the real Tauri window by class/title and a sane width.
+  public static IntPtr FindAppWindow(int pid) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => {
+      uint processId;
+      GetWindowThreadProcessId(h, out processId);
+      if (processId != (uint)pid) return true;
+      var title = new StringBuilder(256);
+      GetWindowText(h, title, 256);
+      var className = new StringBuilder(256);
+      GetClassName(h, className, 256);
+      RECT rect;
+      GetWindowRect(h, out rect);
+      if (className.ToString() == "Tauri Window" && title.ToString() == "Tomo" && (rect.Right - rect.Left) >= 1000) {
+        found = h;
+        return false;
+      }
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
+}
+"@
+
+function Get-ProcessTreeIds {
+    param([int]$RootId)
+    $all = Get-CimInstance Win32_Process
+    $children = @{}
+    foreach ($proc in $all) {
+        $parent = [int]$proc.ParentProcessId
+        if (-not $children.ContainsKey($parent)) { $children[$parent] = New-Object System.Collections.Generic.List[int] }
+        $children[$parent].Add([int]$proc.ProcessId)
+    }
+    $result = New-Object System.Collections.Generic.List[int]
+    $queue = New-Object System.Collections.Generic.Queue[int]
+    $queue.Enqueue($RootId)
+    while ($queue.Count -gt 0) {
+        $current = $queue.Dequeue()
+        $result.Add($current)
+        if ($children.ContainsKey($current)) { foreach ($child in $children[$current]) { $queue.Enqueue($child) } }
+    }
+    return $result
+}
+
+$process = Start-Process -FilePath $Exe -PassThru
+$deadline = (Get-Date).AddSeconds(20)
+$handle = [IntPtr]::Zero
+do {
+    Start-Sleep -Milliseconds 300
+    $process.Refresh()
+    $handle = [TomoMeasure]::FindAppWindow($process.Id)
+} while ($handle -eq [IntPtr]::Zero -and -not $process.HasExited -and (Get-Date) -lt $deadline)
+if ($process.HasExited) { throw "App exited during launch" }
+if ($handle -eq [IntPtr]::Zero) { throw "App window did not appear" }
+[TomoMeasure]::SetForegroundWindow($handle) | Out-Null
+Start-Sleep -Seconds 6
+
+$rootId = $process.Id
+$processIds = Get-ProcessTreeIds -RootId $rootId
+$before = Get-Process -Id $processIds -ErrorAction SilentlyContinue
+$cpu0 = ($before | Measure-Object -Property CPU -Sum).Sum
+$start = Get-Date
+Write-Host "Measuring $Exe"
+Write-Host "Root PID: $rootId"
+Write-Host "Tree PIDs: $($processIds -join ', ')"
+Write-Host ("Sampling for {0} seconds..." -f $Seconds)
+Start-Sleep -Seconds $Seconds
+
+$after = Get-Process -Id $processIds -ErrorAction SilentlyContinue
+$cpu1 = ($after | Measure-Object -Property CPU -Sum).Sum
+$elapsed = ((Get-Date) - $start).TotalSeconds
+$logical = [Environment]::ProcessorCount
+$cpuDelta = [double]$cpu1 - [double]$cpu0
+$totalCpuPercent = ($cpuDelta / $elapsed / $logical) * 100
+$singleCorePercent = ($cpuDelta / $elapsed) * 100
+
+$perf = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process
+$perfById = @{}
+foreach ($entry in $perf) { $perfById[[int]$entry.IDProcess] = $entry }
+
+$rows = foreach ($proc in $after) {
+    $entry = $perfById[$proc.Id]
+    $privateWorkingSet = if ($entry) { [double]$entry.WorkingSetPrivate } else { 0 }
+    [pscustomobject]@{
+        Name = $proc.ProcessName
+        PID = $proc.Id
+        WorkingSetMB = [math]::Round($proc.WorkingSet64 / 1MB, 1)
+        PrivateWorkingSetMB = [math]::Round($privateWorkingSet / 1MB, 1)
+        PrivateCommitMB = [math]::Round($proc.PrivateMemorySize64 / 1MB, 1)
+        CpuSeconds = [math]::Round($proc.CPU, 2)
+    }
+}
+
+$totalWorkingSet = ($rows | Measure-Object -Property WorkingSetMB -Sum).Sum
+$totalPrivateWorkingSet = ($rows | Measure-Object -Property PrivateWorkingSetMB -Sum).Sum
+$totalPrivateCommit = ($rows | Measure-Object -Property PrivateCommitMB -Sum).Sum
+
+$rect = New-Object TomoMeasure+RECT
+[TomoMeasure]::GetWindowRect($handle, [ref]$rect) | Out-Null
+$style = [TomoMeasure]::GetWindowLongPtr($handle, -20).ToInt64()
+$topmost = [bool]($style -band 0x8)
+$visible = [TomoMeasure]::IsWindowVisible($handle)
+
+Write-Host ""
+$rows | Sort-Object WorkingSetMB -Descending | Format-Table -AutoSize
+Write-Host ("Totals: working set {0:N1} MB | private working set {1:N1} MB | private commit {2:N1} MB" -f $totalWorkingSet, $totalPrivateWorkingSet, $totalPrivateCommit)
+Write-Host ("CPU over {0:N1}s: {1:N2}% of all cores ({2:N2}% of one core)" -f $elapsed, $totalCpuPercent, $singleCorePercent)
+Write-Host ("Window: {0}x{1} visible={2} topmost={3}" -f ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top), $visible, $topmost)
+
+$null = $process.CloseMainWindow()
+if (-not $process.WaitForExit(5000)) { Stop-Process -Id $rootId -Force }
