@@ -100,7 +100,7 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 
 ### Phase 1 — Character shell, app foundation, and summon control (complete in `v0.3.0`)
 
-- App shell with Today, Focus room, Study log, Progress, Settings.
+- App shell with Today, Focus room, Study path, Study log, Progress, Settings.
 - Local tasks, sessions, daily goal, focus duration, and reduced motion.
 - Original boar-masked character and the six-mood adapter boundary.
 - Deep indigo / teal / ember theme and hype-style copy.
@@ -134,26 +134,35 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Frequency, proactive budget, quiet hours, DND, and reduced motion persist.
 - Reduced motion replaces large movements with small mood reactions and still
   respects the proactive budget.
-- Policy matrix: 27/27 checks pass (`npm run test:stunts`).
+- Policy matrix: 28/28 checks pass (`npm run test:stunts`), including the
+  Phase 3 rank trigger.
 - **Pending target-machine gates:** restart persistence walkthrough,
   interactive suppression walkthrough, and measured peak CPU/memory impact.
   These are listed in the [Phase 2 report](./phase-2-report.md); no performance
   numbers are claimed until they run.
 
-### Phase 3 — Editable study path and growth
+### Phase 3 — Editable study path and growth (implemented in `v0.5.0`; target validation pending)
 
 - Create, rename, reorder, split, and delete subjects, topics, and milestones;
   every action persists and is undoable.
-- Optional notes and due dates per topic persist.
+- Splits preserve topic notes, due dates, status, and milestone history; topic
+  splits place all new pieces in the original position, and subject splits
+  divide topics across the new subjects without duplicating them.
+- Optional notes and due dates per topic persist; impossible dates are dropped.
 - Status changes only from explicit user actions; no passive or AI-driven status
   changes.
-- AI path suggestions are proposals only, require per-change approval, never
-  overwrite the path, and are reversible.
-- Daily plans, challenges, rank-ups, summaries, and session links read from the
-  current path.
-- Ranks unlock original looks; no decay from missed days.
-- Undo and clear-data paths tested.
-- No passive awards from activity awareness.
+- Suggestion drafts are proposals only, require per-change approval, never
+  overwrite the path, are undoable, and use no network call in this build.
+- Today's domain list, task subject choices, and Progress rank/path summaries
+  read from the current path.
+- Six ranks and five original looks derive only from completed topics and
+  milestones; no decay from missed days or inactivity.
+- Undo is capped at 30 snapshots and clear-data resets path, ranks, and looks.
+- Pure model tests: 17/17 (`npm run test:path`); production build passes.
+- **Pending target-machine gates:** Windows restart/persistence walkthrough,
+  interactive create/rename/reorder/split/delete/undo review, and measured
+  memory impact. See the [Phase 3 report](./phase-3-report.md); no performance
+  numbers are claimed until they run.
 
 ### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro
 

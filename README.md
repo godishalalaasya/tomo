@@ -4,11 +4,12 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 2 implemented (`v0.4.0`); target-machine validation pending.**
+**Status: Phase 3 implemented (`v0.5.0`); Windows target validation pending.**
 Tomo is a resizable desktop app with local tasks, a focus timer, a study log,
-progress, settings, full summon control, and five short event-driven stunts. He
-can be called by a global hotkey, a tray click, or a click on his compact form,
-and he never self-appears in "Only when I call him" mode.
+an editable study path, ranks and unlockable looks, progress, settings, full
+summon control, and five short event-driven stunts. He can be called by a global
+hotkey, a tray click, or a click on his compact form, and he never self-appears
+in "Only when I call him" mode.
 
 > Phase 0 is complete and unchanged. Its spike report and measurements remain in
 > [docs/phase-0-report.md](docs/phase-0-report.md).
@@ -19,20 +20,32 @@ and he never self-appears in "Only when I call him" mode.
   area on small displays), not transparent and not always-on-top.
 - Custom frameless titlebar with drag, double-click maximize, minimize,
   maximize/restore, close, and edge/corner resizing.
-- Five views: **Today**, **Focus room**, **Study log**, **Progress**, and
-  **Settings**.
+- Six views: **Today**, **Focus room**, **Study path**, **Study log**,
+  **Progress**, and **Settings**.
 - Focus timer with 25/45/60 minute presets, start/pause/resume/reset, and
   automatic session logging.
 - Local study tasks with subjects, completion, and deletion.
+- Editable study path: create, rename, reorder, split, and delete subjects,
+  topics, and milestones; per-topic notes and due dates; status only changes
+  from explicit user actions.
+- Six original ranks and five original looks earned from completed topics and
+  milestones. No streak debt, no passive awards, and no decay from a missed day.
+- Inert suggestion inbox: local proposal drafts need per-change **Approve** or
+  **Reject**, never rewrite the path automatically, and every applied change is
+  undoable.
+- Bounded undo history (30 path snapshots) for edits, status changes, splits,
+  approvals, and deletes.
 - Five short stunts: front flip, boar charge, victory pose, stretch/yawn, and a
   drag tumble. One at a time, CSS/SVG only, never blocking input.
 - Off / Rare / Normal / Extra frequency control, **Rare** by default.
 - Quiet hours (22:00–07:00 by default), manual **Do not disturb**, automatic
   fullscreen suppression, and a three-per-day proactive stunt budget.
+- Rank-ups reuse the same stunt director, quiet hours, DND, and suppression
+  rules as every other celebration.
 - Daily focus goal, weekly rhythm chart, session history, and streak-free
   progress language.
-- Local persistence for tasks, sessions, and preferences, plus a confirmed
-  **Clear local data** action.
+- Local persistence for tasks, sessions, the study path, ranks/looks, and
+  preferences, plus a confirmed **Clear local data** action.
 - Reduced-motion support: idle animation stops and large stunts become small
   mood reactions; periodic idle animation avoids continuous compositor work.
 - Original boar-masked character with six moods and an `AnimationAdapter`
@@ -60,14 +73,11 @@ and he never self-appears in "Only when I call him" mode.
 
 ## Planned next
 
-- **Phase 2 target-machine validation:** run the Windows restart, suppression,
-  and peak-animation checks listed in the
-  [Phase 2 report](docs/phase-2-report.md). The code and policy tests are done;
+- **Target-machine validation (Phases 2 and 3):** run the Windows restart,
+  suppression, persistence, and peak-animation checks listed in the
+  [Phase 2 report](docs/phase-2-report.md) and the path/rank checks in the
+  [Phase 3 report](docs/phase-3-report.md). The code and policy tests are done;
   the performance gates are not claimed yet.
-- **Editable study path (Phase 3):** create, rename, reorder, split, and delete
-  subjects, topics, and milestones at any time. Status changes only from
-  explicit user actions. AI may suggest changes, but each one needs approval and
-  AI can never overwrite the path.
 - **Custom Pomodoro (Phase 4):** editable focus, short break, long break, and
   rounds; save/rename/delete presets with classic 25/5 as the default; pause,
   extend, skip break, or end early with no penalty; optional auto-start; link
@@ -107,23 +117,32 @@ sessions, fullscreen apps, and reduced motion.
 
 ## Growth, Pomodoro, stunts, and voice
 
-- **Study path:** subjects, topics, and milestones stay user-owned and editable;
-  AI suggestions are never applied without per-change approval. Ranks and
-  original looks come only from explicit user updates, never from inactivity or
-  passive awareness.
+- **Study path:** subjects, topics, and milestones stay user-owned and editable.
+  Create, rename, reorder, split, and delete any level; add per-topic notes and
+  due dates. Splits keep the original note, due date, status, and milestone
+  history. Status changes only from explicit user actions, and every edit is
+  undoable.
+- **Ranks and looks:** six original ranks and five original looks derived only
+  from completed topics and milestones. Ranks never decay from inactivity, and
+  no timer or awareness signal awards progress.
+- **Suggestions:** local proposal drafts are inert until approved one at a time.
+  AI may feed the same inbox later, but it can never overwrite, delete, reorder,
+  or re-status the path without per-change approval. No AI service is called in
+  this build.
 - **Summon:** configurable hotkey, tray click, compact click-to-wake, and three
   visibility modes. "Only when I call him" means he never self-appears.
-- **Custom Pomodoro:** editable focus/break lengths and rounds, saved presets,
-  no-penalty pause/extend/skip/end, optional auto-start, topic-linked sessions
-  logged only after confirmation, and sessions that start only by user action.
+- **Custom Pomodoro (planned):** editable focus/break lengths and rounds, saved
+  presets, no-penalty pause/extend/skip/end, optional auto-start, topic-linked
+  sessions logged only after confirmation, and sessions that start only by user
+  action.
 - **Stunts:** five short animations (front flip, boar charge, victory pose,
   stretch/yawn, drag tumble) with Off/Rare/Normal/Extra frequency controls and
   suppression during focus, fullscreen, quiet hours, DND, hidden/minimized
   windows, compact mode, and reduced motion. One at a time, never blocking
-  input, and no idle loop.
-- **Voice:** push-to-talk only, visible microphone indicator, no audio stored by
-  default, TTS mute toggle, Windows speech by default, cloud voice only as
-  explicit opt-in, and no real-voice cloning.
+  input, and no idle loop. Rank-up celebrations use the same rules.
+- **Voice (planned):** push-to-talk only, visible microphone indicator, no audio
+  stored by default, TTS mute toggle, Windows speech by default, cloud voice only
+  as explicit opt-in, and no real-voice cloning.
 
 These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 [Definition of Done](docs/definition-of-done.md).
@@ -135,7 +154,7 @@ These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 | 0 | Desktop shell spike | Complete, frozen |
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
-| 3 | Editable study path, ranks, and growth | Planned |
+| 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
 | 5 | Voice | Planned |
 | 6 | Hardening and release | Planned |
@@ -193,12 +212,19 @@ timeout. Its peak CPU/memory measurement is still pending on the target machine;
 the [Phase 2 report](docs/phase-2-report.md) records the exact procedure and
 does not claim numbers before they run.
 
+Phase 3 `v0.5.0` adds local JSON for the study path and a bounded undo journal.
+No timers, polling, background jobs, or network calls were added; the expected
+memory cost is under 2 MB. The [Phase 3 report](docs/phase-3-report.md) lists the
+persistence and target checks that still need to run on Windows.
+
 Performance rules for later phases:
 
 - No continuous animation loops; idle animation is periodic and suspends while
   hidden.
 - Summon hotkey and tray are event-driven; hiding to tray must not recreate
   WebView2, and hidden idle CPU stays under 0.5% of all cores.
+- Study path edits are local JSON with a 30-snapshot undo journal; no background
+  jobs, polling, or network calls.
 - Scheduled appearances use wake timers, not per-second polling.
 - Custom Pomodoro timers tick only while a phase is active; presets are static
   data.
@@ -222,7 +248,8 @@ Performance rules for later phases:
 - No network calls unless a cloud voice provider or AI path suggestion is
   explicitly requested, with a clear data-sent notice.
 - AI path suggestions are never applied without per-change approval and can
-  never overwrite the user's path.
+  never overwrite the user's path. This build's suggestion drafts are generated
+  locally; no AI provider is called.
 - No official Demon Slayer assets or real-voice cloning.
 
 ## Releases
@@ -240,6 +267,11 @@ Performance rules for later phases:
   fallback, and fullscreen suppression. The Windows artifact, target
   measurements, and Git tag are pending. See the
   [release notes](docs/release-notes-v0.4.0.md).
+- **v0.5.0 (release candidate)** — Phase 3 study path: editable subjects,
+  topics, and milestones; notes and due dates; explicit status changes; bounded
+  undo; six ranks; five looks; inert per-change suggestions; and rank-up
+  celebrations. The Windows walkthrough, target measurements, and Git tag are
+  pending. See the [release notes](docs/release-notes-v0.5.0.md).
 
 ## Project layout
 
@@ -248,21 +280,25 @@ src/
   character/          AnimationAdapter contract and docs
   components/         Character, titlebar, navigation, timer, tasks, stunts, icons
   lib/                Formatting, persistence, timer, idle, hotkey, window drag
+  path/               Study-path model, ranks, looks, and suggestion rules
   stunts/             Stunt catalogue, suppression policy, director
-  views/              Today, Focus, Study log, Progress, Settings
+  views/              Today, Focus, Study path, Study log, Progress, Settings
 src-tauri/            Rust/Tauri backend, window config, tray, hotkey, icons
 docs/
   phase-0-report.md   Frozen Phase 0 spike report
   phase-1-report.md   App foundation + summon validation and measurements
   phase-2-report.md   Stunts, suppression matrix, and pending target checks
+  phase-3-report.md   Path edits, ranks, looks, suggestions, and pending checks
   release-notes-v0.2.0.md
   release-notes-v0.3.0.md
   release-notes-v0.4.0.md
+  release-notes-v0.5.0.md
   roadmap.md          Phases, theme, personality, RAM/CPU impact
   definition-of-done.md
 scripts/icon.html     Source for the original app icon
 scripts/measure-app.ps1
 scripts/measure-stunt-peak.ps1
+scripts/test-path-model.mjs
 scripts/test-stunt-policy.mjs
 scripts/validate-window.ps1
 scripts/validate-drag-resize.ps1

@@ -1,11 +1,10 @@
 import type { StudySession, Task, TimerApi, View } from "../types";
+import type { PathSubject } from "../path/model";
 import { formatMinutes } from "../lib/format";
 import { FocusTimer } from "../components/FocusTimer";
 import { Icon, type IconName } from "../components/Icon";
 import { TaskList } from "../components/TaskList";
 import { AnimationAdapter } from "../character/AnimationAdapter";
-
-const domains = ["C", "Python", "Web dev", "College", "Projects"];
 
 function StatCard({
   label,
@@ -40,6 +39,7 @@ export function TodayView({
   sessions,
   todayFocus,
   dailyGoal,
+  pathSubjects,
   onStartFocus,
   onNavigate,
   onToggleTask,
@@ -53,6 +53,7 @@ export function TodayView({
   sessions: StudySession[];
   todayFocus: number;
   dailyGoal: number;
+  pathSubjects: PathSubject[];
   onStartFocus: () => void;
   onNavigate: (view: View) => void;
   onToggleTask: (id: string) => void;
@@ -65,9 +66,10 @@ export function TodayView({
     !timer.running &&
     timer.remainingSeconds > 0 &&
     timer.remainingSeconds < timer.durationMinutes * 60;
-  const domainCounts = domains.map((domain) => ({
-    domain,
-    count: tasks.filter((task) => task.subject === domain).length,
+  const domainCounts = pathSubjects.slice(0, 6).map((subject) => ({
+    domain: subject.title,
+    accent: subject.accent,
+    count: subject.topics.length,
   }));
 
   return (
@@ -171,6 +173,7 @@ export function TodayView({
       <div className="dashboard-lower">
         <TaskList
           tasks={tasks}
+          subjects={pathSubjects.map((subject) => subject.title)}
           onToggle={onToggleTask}
           onAdd={onAddTask}
           onRemove={onRemoveTask}
@@ -182,16 +185,33 @@ export function TodayView({
               <span className="eyebrow">STUDY PATH</span>
               <h2>Your domains</h2>
             </div>
-            <Icon name="spark" size={18} className="panel__spark" />
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => onNavigate("path")}
+            >
+              Open path
+              <Icon name="arrow-right" size={14} />
+            </button>
           </div>
           <div className="domain-list">
-            {domainCounts.map(({ domain, count }) => (
-              <div key={domain} className="domain-row">
-                <span className={`domain-dot domain-dot--${domain.replace(/\s/g, "").toLowerCase()}`} />
-                <span>{domain}</span>
-                <small>{count ? `${count} task${count === 1 ? "" : "s"}` : "open"}</small>
-              </div>
-            ))}
+            {domainCounts.length === 0 ? (
+              <p className="path-note__empty">
+                The path is empty. Open it and add your first subject.
+              </p>
+            ) : (
+              domainCounts.map(({ domain, count, accent }) => (
+                <div key={domain} className="domain-row">
+                  <span className={`domain-dot path-accent-${accent}`} />
+                  <span>{domain}</span>
+                  <small>
+                    {count
+                      ? `${count} topic${count === 1 ? "" : "s"}`
+                      : "open"}
+                  </small>
+                </div>
+              ))
+            )}
           </div>
           <div className="path-note">
             <Icon name="leaf" size={18} />

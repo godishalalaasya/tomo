@@ -4,7 +4,7 @@ import type { CharacterMood } from "../character/types";
 export type StuntId = "flip" | "charge" | "victory" | "stretch" | "tumble";
 
 /** Explicit events that can ask Tomo to cut loose. */
-export type StuntTrigger = "task" | "session" | "idle" | "drag";
+export type StuntTrigger = "task" | "session" | "rank" | "idle" | "drag";
 
 export type StuntFrequency = "off" | "rare" | "normal" | "extra";
 

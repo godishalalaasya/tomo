@@ -19,8 +19,8 @@ export function TomoCharacter({
       >
         <defs>
           <radialGradient id="tomo-aura" cx="50%" cy="40%" r="55%">
-            <stop offset="0%" stopColor="#f07a3e" stopOpacity="0.14" />
-            <stop offset="58%" stopColor="#a8431f" stopOpacity="0.05" />
+            <stop offset="0%" stopColor="var(--tomo-aura, #f07a3e)" stopOpacity="0.14" />
+            <stop offset="58%" stopColor="var(--tomo-aura-deep, #a8431f)" stopOpacity="0.05" />
             <stop offset="100%" stopColor="#0b0e14" stopOpacity="0" />
           </radialGradient>
           <linearGradient
@@ -94,8 +94,8 @@ export function TomoCharacter({
             x2="300"
             y2="500"
           >
-            <stop offset="0%" stopColor="#202b43" />
-            <stop offset="100%" stopColor="#101622" />
+            <stop offset="0%" stopColor="var(--tomo-haori-start, #202b43)" />
+            <stop offset="100%" stopColor="var(--tomo-haori-end, #101622)" />
           </linearGradient>
           <pattern
             id="tomo-weave"
@@ -106,13 +106,13 @@ export function TomoCharacter({
           >
             <path
               d="M0 17L17 0L34 17L17 34Z"
-              stroke="#d8b26a"
+              stroke="var(--tomo-weave, #d8b26a)"
               strokeOpacity="0.24"
               strokeWidth="1"
             />
             <path
               d="M17 0V34M0 17H34"
-              stroke="#d8b26a"
+              stroke="var(--tomo-weave, #d8b26a)"
               strokeOpacity="0.1"
               strokeWidth="1"
             />
@@ -172,14 +172,19 @@ export function TomoCharacter({
         />
         <path
           d="M136 474H284L290 500H130Z"
-          fill="#a8431f"
-          stroke="#d4572b"
+          fill="var(--tomo-belt, #a8431f)"
+          stroke="var(--tomo-belt-edge, #d4572b)"
           strokeWidth="2"
         />
-        <path d="M138 481H282" stroke="#d8b26a" strokeOpacity="0.6" strokeWidth="2" />
+        <path
+          d="M138 481H282"
+          stroke="var(--tomo-weave, #d8b26a)"
+          strokeOpacity="0.6"
+          strokeWidth="2"
+        />
         <path
           d="M210 446L220 462L210 478L200 462Z"
-          fill="#f07a3e"
+          fill="var(--tomo-emblem, #f07a3e)"
           opacity="0.9"
         />
 

@@ -506,8 +506,9 @@ export function SettingsView({
             <Icon name="shield" size={18} className="panel__spark" />
           </div>
           <p className="settings-paragraph">
-            Tasks, sessions, and preferences are stored in this app's local
-            WebView storage. No account, no cloud sync, no activity tracking.
+            Tasks, sessions, your study path, ranks, looks, and preferences are
+            stored in this app's local WebView storage. No account, no cloud
+            sync, no activity tracking.
           </p>
           <button type="button" className="button button--danger" onClick={onClearData}>
             <Icon name="trash" size={16} />
@@ -521,11 +522,11 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.4.0</h2>
+            <h2>Tomo v0.5.0</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
-              Phase 2 adds short, event-driven stunts with quiet hours, DND, and
-              a daily proactive budget.
+              Phase 3 adds an editable study path, explicit progress updates,
+              ranks, original looks, per-change suggestion approval, and undo.
             </p>
             <div className="about-panel__meta">
               <span>Original character</span>

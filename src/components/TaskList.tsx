@@ -2,27 +2,30 @@ import { useState } from "react";
 import type { Task } from "../types";
 import { Icon } from "./Icon";
 
-const subjects = ["C", "Python", "Web dev", "College", "Projects", "General"];
+const fallbackSubjects = ["General"];
 
 export function TaskList({
   tasks,
+  subjects,
   onToggle,
   onAdd,
   onRemove,
 }: {
   tasks: Task[];
+  subjects: string[];
   onToggle: (id: string) => void;
   onAdd: (title: string, subject: string) => void;
   onRemove: (id: string) => void;
 }) {
   const [title, setTitle] = useState("");
-  const [subject, setSubject] = useState("College");
+  const [subject, setSubject] = useState(subjects[0] ?? "General");
+  const options = subjects.length ? subjects : fallbackSubjects;
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) return;
-    onAdd(trimmed, subject);
+    onAdd(trimmed, options.includes(subject) ? subject : options[0]);
     setTitle("");
   }
 
@@ -82,11 +85,11 @@ export function TaskList({
           maxLength={120}
         />
         <select
-          value={subject}
+          value={options.includes(subject) ? subject : options[0]}
           onChange={(event) => setSubject(event.target.value)}
           aria-label="Task subject"
         >
-          {subjects.map((item) => (
+          {options.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>

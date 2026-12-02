@@ -31,6 +31,13 @@ import { useLongIdle } from "./lib/useLongIdle";
 import { usePersistentState } from "./lib/usePersistentState";
 import { useStuntBudget } from "./lib/useStuntBudget";
 import { useWindowDragRelease } from "./lib/useWindowDragRelease";
+import * as pathModel from "./path/model";
+import type {
+  Growth,
+  PathSuggestion,
+  PathStatus,
+  StudyPath,
+} from "./path/model";
 import {
   DEFAULT_QUIET_HOURS_END,
   DEFAULT_QUIET_HOURS_START,
@@ -42,10 +49,17 @@ import { useStuntDirector } from "./stunts/useStuntDirector";
 import type { Settings, StudySession, Task, View } from "./types";
 import { FocusView } from "./views/FocusView";
 import { LogView } from "./views/LogView";
+import { PathView } from "./views/PathView";
 import { ProgressView } from "./views/ProgressView";
 import { SettingsView } from "./views/SettingsView";
 import { TodayView } from "./views/TodayView";
 import "./App.css";
+
+type PathUndoEntry = {
+  path: StudyPath;
+  growth: Growth;
+  label: string;
+};
 
 const defaultSettings: Settings = {
   focusMinutes: 25,
@@ -146,6 +160,18 @@ function App() {
     "tomo.sessions.v2",
     [],
   );
+  const [studyPath, setStudyPath] = usePersistentState<StudyPath>(
+    "tomo.path.v1",
+    pathModel.DEFAULT_PATH,
+    pathModel.normalizePath,
+  );
+  const [growth, setGrowth] = usePersistentState<Growth>(
+    "tomo.growth.v1",
+    pathModel.DEFAULT_GROWTH,
+    pathModel.normalizeGrowth,
+  );
+  const [suggestions, setSuggestions] = useState<PathSuggestion[]>([]);
+  const [undoStack, setUndoStack] = useState<PathUndoEntry[]>([]);
   const [intention, setIntention] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const [systemReducedMotion, setSystemReducedMotion] = useState(false);
@@ -339,6 +365,28 @@ function App() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
+  useEffect(() => {
+    if (view !== "path" || undoStack.length === 0) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey) return;
+      if (event.key.toLowerCase() !== "z") return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      ) {
+        return;
+      }
+      event.preventDefault();
+      undoPathChange();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [view, undoStack]);
+
   const todayKey = localDateKey(new Date());
   const todaySessions = useMemo(
     () =>
@@ -351,6 +399,292 @@ function App() {
     (total, session) => total + session.minutes,
     0,
   );
+  const pathPoints = pathModel.completionPoints(studyPath);
+  const activeLook = pathModel.isLookUnlocked(growth.activeLook, pathPoints)
+    ? growth.activeLook
+    : pathModel.DEFAULT_LOOK_ID;
+  const effectiveGrowth: Growth = { activeLook };
+
+  function pushUndo(label: string) {
+    setUndoStack((stack) => [
+      ...stack.slice(-(pathModel.MAX_PATH_HISTORY - 1)),
+      { path: studyPath, growth, label },
+    ]);
+  }
+
+  function pruneSuggestions(next: StudyPath) {
+    setSuggestions((current) => {
+      const filtered = current.filter((item) => {
+        const subject = next.subjects.find(
+          (entry) => entry.id === item.subjectId,
+        );
+        return Boolean(
+          subject?.topics.some((topic) => topic.id === item.topicId),
+        );
+      });
+      return filtered.length === current.length ? current : filtered;
+    });
+  }
+
+  function commitPath(label: string, next: StudyPath): boolean {
+    if (next === studyPath) return false;
+    const beforeRank = pathModel.rankForPath(studyPath);
+    const afterRank = pathModel.rankForPath(next);
+    pushUndo(label);
+    setStudyPath(next);
+    pruneSuggestions(next);
+
+    const nextPoints = pathModel.completionPoints(next);
+    if (!pathModel.isLookUnlocked(growth.activeLook, nextPoints)) {
+      setGrowth({ activeLook: pathModel.DEFAULT_LOOK_ID });
+    }
+
+    if (afterRank.minPoints > beforeRank.minPoints) {
+      setToast(`Rank up · ${afterRank.name}. Tomo is insufferable now.`);
+      void director.play("rank");
+      return true;
+    }
+    return false;
+  }
+
+  function mutatePath(label: string, updater: (current: StudyPath) => StudyPath) {
+    commitPath(label, updater(studyPath));
+  }
+
+  function undoPathChange() {
+    const entry = undoStack[undoStack.length - 1];
+    if (!entry) return;
+    setUndoStack((stack) => stack.slice(0, -1));
+    setStudyPath(entry.path);
+    setGrowth(entry.growth);
+    setToast(`Undid: ${entry.label}.`);
+  }
+
+  function addPathSubject(title: string) {
+    mutatePath("add subject", (current) => pathModel.addSubject(current, title));
+  }
+
+  function renamePathSubject(id: string, title: string) {
+    mutatePath("rename subject", (current) =>
+      pathModel.renameSubject(current, id, title),
+    );
+  }
+
+  function movePathSubject(id: string, direction: -1 | 1) {
+    mutatePath("reorder subjects", (current) =>
+      pathModel.moveSubject(current, id, direction),
+    );
+  }
+
+  function splitPathSubject(id: string, titles: string[]) {
+    mutatePath("split subject", (current) =>
+      pathModel.splitSubject(current, id, titles),
+    );
+  }
+
+  function deletePathSubject(id: string) {
+    mutatePath("delete subject", (current) =>
+      pathModel.deleteSubject(current, id),
+    );
+  }
+
+  function addPathTopic(subjectId: string, title: string) {
+    mutatePath("add topic", (current) =>
+      pathModel.addTopic(current, subjectId, title),
+    );
+  }
+
+  function renamePathTopic(subjectId: string, topicId: string, title: string) {
+    mutatePath("rename topic", (current) =>
+      pathModel.renameTopic(current, subjectId, topicId, title),
+    );
+  }
+
+  function updatePathTopic(
+    subjectId: string,
+    topicId: string,
+    patch: { note?: string; dueDate?: string },
+  ) {
+    mutatePath("update topic details", (current) =>
+      pathModel.updateTopicDetails(current, subjectId, topicId, patch),
+    );
+  }
+
+  function updatePathTopicStatus(
+    subjectId: string,
+    topicId: string,
+    status: PathStatus,
+  ) {
+    const next = pathModel.setTopicStatus(
+      studyPath,
+      subjectId,
+      topicId,
+      status,
+    );
+    if (next === studyPath) return;
+    const rankedUp = commitPath(
+      status === "done" ? "complete topic" : "update topic status",
+      next,
+    );
+    if (!rankedUp && status === "done") {
+      setToast("Topic complete. That one stays done.");
+    }
+  }
+
+  function movePathTopic(
+    subjectId: string,
+    topicId: string,
+    direction: -1 | 1,
+  ) {
+    mutatePath("reorder topics", (current) =>
+      pathModel.moveTopic(current, subjectId, topicId, direction),
+    );
+  }
+
+  function deletePathTopic(subjectId: string, topicId: string) {
+    mutatePath("delete topic", (current) =>
+      pathModel.deleteTopic(current, subjectId, topicId),
+    );
+  }
+
+  function splitPathTopic(
+    subjectId: string,
+    topicId: string,
+    titles: string[],
+  ) {
+    mutatePath("split topic", (current) =>
+      pathModel.splitTopic(current, subjectId, topicId, titles),
+    );
+  }
+
+  function addPathMilestone(subjectId: string, topicId: string, title: string) {
+    mutatePath("add milestone", (current) =>
+      pathModel.addMilestone(current, subjectId, topicId, title),
+    );
+  }
+
+  function renamePathMilestone(
+    subjectId: string,
+    topicId: string,
+    milestoneId: string,
+    title: string,
+  ) {
+    mutatePath("rename milestone", (current) =>
+      pathModel.renameMilestone(current, subjectId, topicId, milestoneId, title),
+    );
+  }
+
+  function updatePathMilestoneStatus(
+    subjectId: string,
+    topicId: string,
+    milestoneId: string,
+    done: boolean,
+  ) {
+    const next = pathModel.setMilestoneStatus(
+      studyPath,
+      subjectId,
+      topicId,
+      milestoneId,
+      done,
+    );
+    if (next === studyPath) return;
+    const rankedUp = commitPath(
+      done ? "complete milestone" : "reopen milestone",
+      next,
+    );
+    if (!rankedUp && done) {
+      setToast("Milestone down. The path just got shorter.");
+    }
+  }
+
+  function movePathMilestone(
+    subjectId: string,
+    topicId: string,
+    milestoneId: string,
+    direction: -1 | 1,
+  ) {
+    mutatePath("reorder milestones", (current) =>
+      pathModel.moveMilestone(
+        current,
+        subjectId,
+        topicId,
+        milestoneId,
+        direction,
+      ),
+    );
+  }
+
+  function deletePathMilestone(
+    subjectId: string,
+    topicId: string,
+    milestoneId: string,
+  ) {
+    mutatePath("delete milestone", (current) =>
+      pathModel.deleteMilestone(current, subjectId, topicId, milestoneId),
+    );
+  }
+
+  function splitPathMilestone(
+    subjectId: string,
+    topicId: string,
+    milestoneId: string,
+    titles: string[],
+  ) {
+    mutatePath("split milestone", (current) =>
+      pathModel.splitMilestone(
+        current,
+        subjectId,
+        topicId,
+        milestoneId,
+        titles,
+      ),
+    );
+  }
+
+  function selectPathLook(lookId: Growth["activeLook"]) {
+    if (!pathModel.isLookUnlocked(lookId, pathPoints)) return;
+    setGrowth({ activeLook: lookId });
+    const look = pathModel.LOOKS.find((item) => item.id === lookId);
+    setToast(`${look?.name ?? "New look"} equipped.`);
+  }
+
+  function generatePathSuggestions() {
+    const next = pathModel.buildPathSuggestions(studyPath);
+    setSuggestions(next);
+    setToast(
+      next.length
+        ? `${next.length} proposals ready for review. Nothing applied yet.`
+        : "No proposals right now. The path looks focused.",
+    );
+  }
+
+  function acceptPathSuggestion(suggestion: PathSuggestion) {
+    const next = pathModel.applySuggestion(studyPath, suggestion);
+    if (next === studyPath) {
+      setSuggestions((current) =>
+        current.filter((item) => item.id !== suggestion.id),
+      );
+      setToast("That proposal no longer applies. The path did not change.");
+      return;
+    }
+    const rankedUp = commitPath(
+      `approve ${suggestion.kind} suggestion`,
+      next,
+    );
+    setSuggestions((current) =>
+      current.filter((item) => item.id !== suggestion.id),
+    );
+    if (!rankedUp) {
+      setToast("Suggestion approved. It is in your path and undoable.");
+    }
+  }
+
+  function rejectPathSuggestion(suggestionId: string) {
+    setSuggestions((current) =>
+      current.filter((item) => item.id !== suggestionId),
+    );
+    setToast("Suggestion rejected. The path did not change.");
+  }
 
   function updateSettings(patch: Partial<Settings>) {
     setSettings((current) => ({ ...current, ...patch }));
@@ -433,12 +767,16 @@ function App() {
 
   function clearData() {
     const confirmed = window.confirm(
-      "Clear all local tasks, sessions, and preferences? This cannot be undone.",
+      "Clear all local tasks, sessions, study path, ranks, looks, and preferences? This cannot be undone.",
     );
     if (!confirmed) return;
     setTasks(defaultTasks.map((task) => ({ ...task })));
     setSessions([]);
     setSettings({ ...defaultSettings });
+    setStudyPath(pathModel.normalizePath(pathModel.DEFAULT_PATH));
+    setGrowth({ ...pathModel.DEFAULT_GROWTH });
+    setSuggestions([]);
+    setUndoStack([]);
     void setVisibilityMode("always").catch(() => undefined);
     setIntention("");
     timer.setDurationMinutes(defaultSettings.focusMinutes);
@@ -467,7 +805,11 @@ function App() {
     .join(" ");
 
   return (
-    <div className={rootClass} data-reaction={director.reactionMood ?? undefined}>
+    <div
+      className={rootClass}
+      data-reaction={director.reactionMood ?? undefined}
+      data-look={activeLook}
+    >
       <TitleBar compact={compact} onExpand={() => void wakeFromCompact()} />
 
       {compact ? (
@@ -487,6 +829,7 @@ function App() {
                   sessions={sessions}
                   todayFocus={todayFocus}
                   dailyGoal={settings.dailyGoal}
+                  pathSubjects={studyPath.subjects}
                   onStartFocus={startFocus}
                   onNavigate={setView}
                   onToggleTask={toggleTask}
@@ -506,12 +849,50 @@ function App() {
                 />
               ) : null}
 
+              {view === "path" ? (
+                <PathView
+                  path={studyPath}
+                  growth={effectiveGrowth}
+                  suggestions={suggestions}
+                  undoCount={undoStack.length}
+                  onUndo={undoPathChange}
+                  onAddSubject={addPathSubject}
+                  onRenameSubject={renamePathSubject}
+                  onMoveSubject={movePathSubject}
+                  onSplitSubject={splitPathSubject}
+                  onDeleteSubject={deletePathSubject}
+                  onAddTopic={addPathTopic}
+                  onRenameTopic={renamePathTopic}
+                  onUpdateTopic={updatePathTopic}
+                  onStatusTopic={updatePathTopicStatus}
+                  onMoveTopic={movePathTopic}
+                  onDeleteTopic={deletePathTopic}
+                  onSplitTopic={splitPathTopic}
+                  onAddMilestone={addPathMilestone}
+                  onRenameMilestone={renamePathMilestone}
+                  onStatusMilestone={updatePathMilestoneStatus}
+                  onMoveMilestone={movePathMilestone}
+                  onDeleteMilestone={deletePathMilestone}
+                  onSplitMilestone={splitPathMilestone}
+                  onSelectLook={selectPathLook}
+                  onGenerateSuggestions={generatePathSuggestions}
+                  onAcceptSuggestion={acceptPathSuggestion}
+                  onRejectSuggestion={rejectPathSuggestion}
+                />
+              ) : null}
+
               {view === "log" ? (
                 <LogView sessions={sessions} onNavigate={setView} />
               ) : null}
 
               {view === "progress" ? (
-                <ProgressView sessions={sessions} settings={settings} />
+                <ProgressView
+                  sessions={sessions}
+                  settings={settings}
+                  path={studyPath}
+                  growth={effectiveGrowth}
+                  onNavigate={setView}
+                />
               ) : null}
 
               {view === "settings" ? (

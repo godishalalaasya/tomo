@@ -98,7 +98,7 @@ validation harness a deterministic way to play each animation for measurement.
 
 | Check | Command | Result |
 |---|---|---|
-| Suppression/frequency/budget policy | `npm run test:stunts` | **27/27 checks passed** |
+| Suppression/frequency/budget policy | `npm run test:stunts` | **28/28 checks passed** (27 Phase 2 + rank trigger) |
 | TypeScript + production frontend build | `npm run build` | **Pass** |
 | Windows-target Rust compile | `cargo check --target x86_64-pc-windows-msvc` | **Pass** |
 
@@ -106,8 +106,9 @@ The policy tests cover: off, hidden, compact, focus, fullscreen, overnight quiet
 hours, daytime quiet hours, invalid quiet times, DND, proactive budget,
 direct-win budget bypass, quiet-hours precedence, reduced motion mood reactions,
 reduced-motion budget spending, rare chance rolls, session chance, cooldowns,
-session cooldown bypass, idle mapping, drag mapping, all five definitions,
-frequency options, idle delays, and time parsing.
+session cooldown bypass, rank-up victory playback and cooldown bypass, idle
+mapping, drag mapping, all five definitions, frequency options, idle delays, and
+time parsing.
 
 ### Still required on the target machine
 
@@ -161,13 +162,14 @@ process tree.
   detected.
 - Long idle means no input in Tomo's window, not system-wide idle. System-wide
   awareness is deliberately deferred to Phase 4.
-- Rank-up celebrations will use the same director and budget when Phase 3 adds
-  ranks.
+- Rank-up celebrations are now wired through the same director in Phase 3. Their
+  Windows suppression walkthrough is part of the Phase 3 target checklist.
 - Compact mode suppresses stunts instead of scaling them down.
 - The release remains an unsigned portable executable; installer packaging is
   Phase 6 work.
 
 ## Next
 
-Phase 3: the editable study path, ranks, and growth. The stunt director is ready
-to accept a `rank` trigger without changing the renderer or suppression rules.
+Phase 3 shipped the editable study path, ranks, growth, and rank-triggered
+stunts in `v0.5.0`; its Windows target validation is still pending. Phase 4
+covers opt-in activity awareness, scheduled appearances, and custom Pomodoro.

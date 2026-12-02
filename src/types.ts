@@ -1,6 +1,12 @@
 import type { StuntFrequency } from "./stunts/types";
 
-export type View = "today" | "focus" | "log" | "progress" | "settings";
+export type View =
+  | "today"
+  | "focus"
+  | "path"
+  | "log"
+  | "progress"
+  | "settings";
 
 export type Task = {
   id: string;

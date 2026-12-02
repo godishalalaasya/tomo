@@ -101,7 +101,7 @@ export function TitleBar({
           <span className="status-dot" />
           Local-first
         </span>
-        <span className="titlebar__version">v0.4.0</span>
+        <span className="titlebar__version">v0.5.0</span>
       </div>
 
       <div className="titlebar__controls">

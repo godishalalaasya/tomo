@@ -64,7 +64,7 @@ a wall of KPI cards.
 | 0 | Desktop shell spike | Complete, frozen |
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
-| 3 | Editable study path, ranks, and growth | Planned |
+| 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
 | 5 | Voice | Planned |
 | 6 | Hardening and release | Planned |
@@ -90,7 +90,7 @@ shipped in two builds: the app foundation in `v0.2.0` and summon control in
 - 1180×760 logical window (DPI-aware, clamped to the monitor work area on small
   displays) with a custom titlebar, minimum 980×640, not always-on-top, no
   transparency.
-- Today, Focus room, Study log, Progress, and Settings views.
+- Today, Focus room, Study path, Study log, Progress, and Settings views.
 - Local tasks, focus sessions, preferences, and daily goal with local
   persistence and a clear-data action.
 - Original boar-masked warrior with the six-mood contract.
@@ -151,7 +151,7 @@ turning the desktop into a circus.
   - task completed → boar charge or victory pose;
   - long idle → stretch/yawn;
   - window drag released → tumble.
-  - Rank-up is reserved for Phase 3 and can reuse the same director.
+  - Rank-up reuses the same director and shipped with Phase 3.
 - Frequency setting: **Off**, **Rare** (default), **Normal**, **Extra**, with
   per-trigger chances, cooldowns, and idle delays. A completed focus session
   always gets its moment; the one-at-a-time guard still applies.
@@ -183,40 +183,37 @@ interactive suppression walkthrough, and peak CPU/memory measurement still need
 to run on the target i3-1005G1 / 8 GB machine before the phase is marked
 complete. No Phase 2 performance numbers are claimed yet.
 
-### Phase 3 — Editable study path, ranks, and growth
+### Phase 3 — Editable study path, ranks, and growth (implemented in `v0.5.0`, target validation pending)
 
 The study path is the user's source of truth. Progress is a record of explicit
 user updates, not inferred activity.
 
-**Editable path**
+**Shipped in `v0.5.0`**
 
-- Subjects contain topics; topics can contain milestones. The user can create,
-  rename, reorder, split, and delete any subject, topic, or milestone at any
-  time.
-- Split means breaking one topic or milestone into smaller pieces without losing
-  its notes or history.
-- Status changes only through an explicit user action. No timer, completion, or
-  awareness signal silently marks a topic done.
-- Optional notes and due dates per topic.
-- AI may suggest path changes, but:
-  - suggestions are inert proposals, never applied automatically;
-  - the user approves or rejects each suggested change;
-  - AI can never overwrite, delete, reorder, or re-status an existing path item
-    without that explicit approval;
-  - every accepted change is reversible with undo.
-- Daily plans, challenges, rank-ups, summaries, and the Focus room's "link to
-  topic" control all read from the same current path. If the path changes, those
-  surfaces reflect the change rather than a cached copy.
-
-**Ranks and growth**
-
-- Manual "update progress" and "mark complete" actions, with undo.
-- Original ranks that never decay from inactivity and never punish a missed day.
-- Unlockable original looks (mask variants, haori palettes, stunts) tied to
-  completed topics and milestones.
-- Rank-up celebrations use the same notification budget and quiet hours as
-  stunts.
-- No streak debt, no loss mechanics, no passive awards.
+- Subjects contain topics, and topics contain milestones. The path view supports
+  create, rename, reorder, split, and delete at every level.
+- Split inserts the new pieces in place. Subject splits divide existing topics
+  across the new subjects in order without duplicating them. Topic splits keep
+  the original note, due date, status, and milestone history; milestone splits
+  keep the original note, due date, status, and completion timestamp.
+- Optional notes and due dates per topic persist. Invalid or impossible due
+  dates are dropped during normalization.
+- Status changes only through explicit buttons. No timer, task completion, or
+  awareness signal marks a topic or milestone done.
+- A bounded 30-snapshot undo journal covers edits, status changes, splits,
+  deletes, and accepted suggestions. Clear-data resets path, ranks, and looks.
+- Six original ranks and five original looks derive only from completed topics
+  (3 points) and milestones (1 point). Ranks never decay from inactivity.
+- Rank-up celebrations reuse the stunt director, quiet hours, DND, focus,
+  fullscreen, hidden/compact, reduced-motion, and one-at-a-time rules.
+- The suggestion inbox is inert. Local proposal drafts need per-change Approve
+  or Reject, never overwrite the path automatically, and every accepted change is
+  undoable. No AI service or network call is used in this build; the same inbox
+  is ready for a future opt-in provider.
+- Today's domain list reads the current path, task subject choices come from
+  path subjects, and Progress shows the current rank and path completion.
+- Pure path tests: 17/17 checks (`npm run test:path`), plus 28/28 stunt-policy
+  checks (`npm run test:stunts`). TypeScript production build passes.
 
 **Exit criteria:** all path edit actions (create/rename/reorder/split/delete)
 are tested and persist; status changes only from explicit user actions; AI
@@ -224,6 +221,11 @@ suggestions cannot mutate the path without per-change approval; derived plans
 and summaries read the current path; notes and due dates persist; no code path
 awards progress from activity awareness or passive completion; ranks and unlocks
 persist; clear-data resets them; copy review passes the no-shame checklist.
+
+Status: code, model tests, and production build pass. The Windows restart and
+persistence walkthrough, the interactive edit/undo review, and the memory
+measurement still need to run on the target i3-1005G1 / 8 GB machine before the
+phase is marked complete. No Phase 3 performance numbers are claimed yet.
 
 ### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro
 
@@ -325,6 +327,12 @@ Phase 2 `v0.4.0` is implemented but not yet measured on the target machine.
 The expected impact below remains a budget, not a result; the Phase 2 report
 lists the exact runtime and peak-animation checks still required.
 
+Phase 3 `v0.5.0` adds only local path JSON, a bounded 30-snapshot undo journal,
+and pure computation for ranks and looks. No background jobs, timers, polling,
+or network calls were added. The expected impact is under 2 MB private working
+set; the target measurement and persistence walkthrough remain pending in the
+[Phase 3 report](./phase-3-report.md).
+
 | Area | Expected impact | Guardrail |
 |---|---|---|
 | Phase 1 app shell UI | Measured 166.4 MB private working set in `v0.3.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
@@ -332,7 +340,7 @@ lists the exact runtime and peak-animation checks still required.
 | Compact mode / entrance animation | +0–2 MB; short CPU burst on summon | One short animation; no loop; disabled under reduced motion |
 | Scheduled appearances | <1 MB; one wake timer per schedule | Timer-driven, no per-second polling; suppress in focus/fullscreen/quiet/DND; no replay pile-up |
 | Custom Pomodoro presets | <1 MB; timer work only while a phase is active | 1 Hz interval only during a session; no idle timer; no audio loop |
-| Editable study path and notes | <2 MB | Local JSON or SQLite; no background jobs; undo journal is bounded |
+| Editable study path, notes, and growth | <2 MB expected; local JSON plus a bounded undo journal | Phase 3 target measurement pending; no background jobs; undo capped at 30 snapshots |
 | AI path suggestions (future, opt-in) | Negligible local memory for cloud API; a local model is 1–4 GB+ and unsuitable as a default on 8 GB | Cloud only on explicit request with a clear data-sent notice; suggestions are pending proposals, never auto-applied; no local model by default |
 | Idle animation | Near-zero when paused; periodic transitions while visible | No continuous keyframe loops; ≤2% all-core CPU visible idle |
 | Stunts (CSS/SVG) | +0–2 MB expected; Phase 2 target measurement pending | One at a time, ≤2 s, disabled when hidden/fullscreen/focus/quiet/DND/reduced motion; no idle loop |
@@ -349,6 +357,8 @@ lists the exact runtime and peak-animation checks still required.
 - [Phase 0 report](./phase-0-report.md)
 - [Phase 1 report](./phase-1-report.md)
 - [Phase 2 report](./phase-2-report.md)
+- [Phase 3 report](./phase-3-report.md)
 - [Release notes v0.3.0](./release-notes-v0.3.0.md)
 - [Release notes v0.4.0](./release-notes-v0.4.0.md)
+- [Release notes v0.5.0](./release-notes-v0.5.0.md)
 - [Character animation adapter](../src/character/README.md)

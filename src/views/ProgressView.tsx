@@ -1,14 +1,34 @@
-import type { Settings, StudySession } from "../types";
+import type { Settings, StudySession, View } from "../types";
+import type { Growth, StudyPath } from "../path/model";
+import {
+  LOOKS,
+  completionPoints,
+  nextRankProgress,
+  pathStats,
+  rankForPoints,
+} from "../path/model";
 import { formatMinutes, getWeekDays, localDateKey } from "../lib/format";
+import { BoarMark } from "../components/BoarMark";
 import { Icon } from "../components/Icon";
 
 export function ProgressView({
   sessions,
   settings,
+  path,
+  growth,
+  onNavigate,
 }: {
   sessions: StudySession[];
   settings: Settings;
+  path: StudyPath;
+  growth: Growth;
+  onNavigate: (view: View) => void;
 }) {
+  const points = completionPoints(path);
+  const rank = rankForPoints(points);
+  const rankProgress = nextRankProgress(points);
+  const stats = pathStats(path);
+  const activeLook = LOOKS.find((look) => look.id === growth.activeLook) ?? LOOKS[0];
   const weekDays = getWeekDays(7);
   const byDay = new Map<string, number>();
   sessions.forEach((session) => {
@@ -42,6 +62,45 @@ export function ProgressView({
           </p>
         </div>
       </header>
+
+      <section className="rank-banner rank-banner--progress">
+        <span className="rank-banner__mark">
+          <BoarMark size={46} />
+        </span>
+        <div className="rank-banner__identity">
+          <span className="eyebrow">CURRENT RANK</span>
+          <h2>{rank.name}</h2>
+          <p>{rank.motto}</p>
+        </div>
+        <div className="rank-banner__progress">
+          <div className="rank-banner__line">
+            <span>{points} points</span>
+            <span>
+              {rankProgress.next
+                ? `${rankProgress.pointsToNext} to ${rankProgress.next.name}`
+                : "Top rank reached"}
+            </span>
+          </div>
+          <div className="progress-bar" aria-hidden="true">
+            <span
+              style={{ width: `${Math.round(rankProgress.progress * 100)}%` }}
+            />
+          </div>
+          <small>
+            {stats.doneTopics}/{stats.topics} topics ·{" "}
+            {stats.doneMilestones}/{stats.milestones} milestones · wearing{" "}
+            {activeLook.name} · no decay
+          </small>
+        </div>
+        <button
+          type="button"
+          className="button button--ghost button--small"
+          onClick={() => onNavigate("path")}
+        >
+          Open path
+          <Icon name="arrow-right" size={14} />
+        </button>
+      </section>
 
       <div className="summary-grid">
         <div className="summary-card">

@@ -6,6 +6,7 @@ import { Icon, type IconName } from "./Icon";
 const workspaceItems: { id: View; label: string; icon: IconName }[] = [
   { id: "today", label: "Today", icon: "sun" },
   { id: "focus", label: "Focus room", icon: "target" },
+  { id: "path", label: "Study path", icon: "map" },
 ];
 
 const recordItems: { id: View; label: string; icon: IconName }[] = [
@@ -102,8 +103,8 @@ export function Sidebar({
           </button>
         </div>
         <div className="sidebar__signature">
-          <span>Tomo v0.4.0</span>
-          <span>Phase 2</span>
+          <span>Tomo v0.5.0</span>
+          <span>Phase 3</span>
         </div>
       </div>
     </aside>

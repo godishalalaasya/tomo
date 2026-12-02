@@ -98,6 +98,7 @@ export const STUNT_FREQUENCY_OPTIONS: {
 
 const TRIGGER_STUNTS: Record<StuntTrigger, StuntId[]> = {
   session: ["victory", "flip"],
+  rank: ["victory"],
   task: ["charge", "victory"],
   idle: ["stretch"],
   drag: ["tumble"],
@@ -107,9 +108,9 @@ const TRIGGER_CHANCE: Record<
   Exclude<StuntFrequency, "off">,
   Record<StuntTrigger, number>
 > = {
-  rare: { task: 0.35, session: 1, idle: 0.45, drag: 0.5 },
-  normal: { task: 0.7, session: 1, idle: 0.75, drag: 0.8 },
-  extra: { task: 1, session: 1, idle: 1, drag: 1 },
+  rare: { task: 0.35, session: 1, rank: 1, idle: 0.45, drag: 0.5 },
+  normal: { task: 0.7, session: 1, rank: 1, idle: 0.75, drag: 0.8 },
+  extra: { task: 1, session: 1, rank: 1, idle: 1, drag: 1 },
 };
 
 const COOLDOWN_MS: Record<Exclude<StuntFrequency, "off">, number> = {
@@ -189,10 +190,11 @@ export function chooseStunt(
     return suppress("budget");
   }
 
-  // A finished session is a milestone. It can follow another stunt immediately;
-  // the director still guarantees one at a time.
+  // A finished session or rank-up is a milestone. It can follow another stunt
+  // immediately; the director still guarantees one at a time.
   if (
     trigger !== "session" &&
+    trigger !== "rank" &&
     context.lastStuntAt !== null &&
     context.now.getTime() - context.lastStuntAt <
       COOLDOWN_MS[context.frequency]

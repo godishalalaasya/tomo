@@ -64,7 +64,7 @@ function outcome(decision) {
 }
 
 check("frequency off suppresses every trigger", () => {
-  for (const trigger of ["task", "session", "idle", "drag"]) {
+  for (const trigger of ["task", "session", "rank", "idle", "drag"]) {
     assert.equal(
       outcome(chooseStunt(trigger, context({ frequency: "off" }))),
       "suppress:frequency-off",
@@ -245,6 +245,21 @@ check("session milestones bypass the short cooldown", () => {
     context({ now, lastStuntAt: now.getTime() - 1000 }),
   );
   assert.equal(decision.type, "play");
+});
+
+check("rank-up celebrations always play victory and bypass cooldown", () => {
+  const now = new Date(2026, 11, 2, 12, 0, 0);
+  const decision = chooseStunt(
+    "rank",
+    context({
+      now,
+      lastStuntAt: now.getTime() - 1000,
+      random: () => 0.99,
+    }),
+  );
+  assert.equal(decision.type, "play");
+  assert.equal(decision.stunt, "victory");
+  assert.equal(decision.proactive, false);
 });
 
 check("extra frequency lets an idle stretch play", () => {

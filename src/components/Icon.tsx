@@ -24,7 +24,13 @@ export type IconName =
   | "chevron-right"
   | "expand"
   | "compact"
-  | "info";
+  | "info"
+  | "map"
+  | "arrow-up"
+  | "arrow-down"
+  | "pencil"
+  | "split"
+  | "undo";
 
 const icons: Record<IconName, ReactNode> = {
   sun: (
@@ -133,6 +139,34 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
+  map: (
+    <>
+      <path d="M9 4l6 2 6-2v14l-6 2-6-2-6 2V6l6-2z" />
+      <path d="M9 4v14M15 6v14" />
+    </>
+  ),
+  "arrow-up": <path d="M12 19V5M6 11l6-6 6 6" />,
+  "arrow-down": <path d="M12 5v14M6 13l6 6 6-6" />,
+  pencil: (
+    <>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+    </>
+  ),
+  split: (
+    <>
+      <circle cx="6" cy="6" r="2" />
+      <circle cx="18" cy="6" r="2" />
+      <circle cx="18" cy="18" r="2" />
+      <path d="M6 8v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3" />
+    </>
+  ),
+  undo: (
+    <>
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h9a7 7 0 0 1 0 14h-3" />
     </>
   ),
 };
