@@ -1885,6 +1885,55 @@ select:focus-visible {
   font-size: 8.5px;
 }
 
+.segmented--wide button {
+  flex: 1;
+}
+
+.setting-value--small {
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.time-range {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+}
+
+.time-range__dash {
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.time-input {
+  padding: 7px 8px;
+  color: var(--cream);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+  background: rgba(11, 14, 20, 0.5);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+}
+
+.time-input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.stunt-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
 .toggle {
   flex: none;
   width: 38px;
@@ -2250,6 +2299,292 @@ select:focus-visible {
   animation-play-state: paused !important;
 }
 
+/* ── Stunts ─────────────────────────────────────────────────────────── */
+
+.stunt-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stunt-layer__stage {
+  position: absolute;
+  right: 6vw;
+  bottom: -18px;
+  width: min(340px, 38vw);
+  height: min(430px, 64vh);
+  transform-origin: 50% 85%;
+  animation-duration: var(--stunt-duration, 1200ms);
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
+  will-change: transform;
+}
+
+.stunt-layer__character,
+.stunt-layer__character .tomo-character,
+.stunt-layer__character .tomo-character__art {
+  width: 100%;
+  height: 100%;
+}
+
+.stunt-layer__caption {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  padding: 6px 11px;
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+  background: rgba(8, 11, 18, 0.86);
+  border: 1px solid rgba(216, 178, 106, 0.42);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: stunt-caption var(--stunt-duration, 1200ms) ease both;
+}
+
+.stunt-layer--flip .stunt-layer__stage {
+  transform-origin: 50% 58%;
+  animation-name: stunt-flip;
+}
+
+.stunt-layer--charge .stunt-layer__stage {
+  right: auto;
+  left: 0;
+  animation-name: stunt-charge;
+  animation-timing-function: cubic-bezier(0.55, 0, 0.35, 1);
+}
+
+.stunt-layer--victory .stunt-layer__stage {
+  transform-origin: 50% 100%;
+  animation-name: stunt-victory;
+}
+
+.stunt-layer--stretch .stunt-layer__stage {
+  transform-origin: 50% 100%;
+  animation-name: stunt-stretch;
+}
+
+.stunt-layer--tumble .stunt-layer__stage {
+  animation-name: stunt-tumble;
+}
+
+.stunt-layer--victory::before {
+  content: "";
+  position: absolute;
+  right: 4vw;
+  bottom: 8vh;
+  width: min(560px, 58vw);
+  height: min(560px, 58vw);
+  opacity: 0;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(216, 178, 106, 0.2) 0deg 4deg,
+    transparent 4deg 18deg
+  );
+  border-radius: 50%;
+  mask-image: radial-gradient(circle, transparent 0 30%, #000 45%, transparent 72%);
+  animation: stunt-rays var(--stunt-duration, 1600ms) ease-out both;
+}
+
+.stunt-layer--charge::after {
+  content: "";
+  position: absolute;
+  top: 46%;
+  right: 0;
+  left: 0;
+  height: 24%;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 30px,
+    rgba(242, 232, 213, 0.2) 30px 36px
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  animation: stunt-speed var(--stunt-duration, 1800ms) linear both;
+}
+
+@keyframes stunt-flip {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  12% {
+    transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.96);
+  }
+  52% {
+    transform: translate3d(0, -120px, 0) rotate(360deg) scale(1.02);
+  }
+  82% {
+    transform: translate3d(0, -12px, 0) rotate(360deg) scale(0.98);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(360deg) scale(1);
+  }
+}
+
+@keyframes stunt-charge {
+  0% {
+    transform: translate3d(112vw, 0, 0) skewX(-6deg);
+  }
+  18% {
+    transform: translate3d(20vw, 0, 0) skewX(-10deg);
+  }
+  46% {
+    transform: translate3d(-104vw, 0, 0) skewX(-10deg);
+  }
+  54% {
+    transform: translate3d(-104vw, 0, 0) skewX(8deg);
+  }
+  82% {
+    transform: translate3d(20vw, 0, 0) skewX(10deg);
+  }
+  100% {
+    transform: translate3d(112vw, 0, 0) skewX(6deg);
+  }
+}
+
+@keyframes stunt-victory {
+  0% {
+    opacity: 0.55;
+    transform: translate3d(0, 40px, 0) scale(0.94);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, -24px, 0) scale(1.02);
+  }
+  40% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  58% {
+    transform: translate3d(0, -14px, 0) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes stunt-stretch {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(0, -26px, 0) scale(0.96, 1.08) rotate(-2deg);
+  }
+  52% {
+    transform: translate3d(0, -38px, 0) scale(0.92, 1.14) rotate(3deg);
+  }
+  78% {
+    transform: translate3d(0, -10px, 0) scale(1.02, 0.98) rotate(-1deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes stunt-tumble {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  22% {
+    transform: translate3d(-26px, -6px, 0) rotate(-14deg);
+  }
+  46% {
+    transform: translate3d(18px, 0, 0) rotate(10deg);
+  }
+  66% {
+    transform: translate3d(-9px, 0, 0) rotate(-5deg);
+  }
+  82% {
+    transform: translate3d(4px, 0, 0) rotate(2deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes stunt-rays {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15) rotate(24deg);
+  }
+}
+
+@keyframes stunt-speed {
+  0% {
+    opacity: 0;
+    transform: translateX(6%);
+  }
+  20% {
+    opacity: 0.45;
+  }
+  70% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-6%);
+  }
+}
+
+@keyframes stunt-caption {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) rotate(-2deg) scale(0.92);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0) rotate(-2deg) scale(1);
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -4px) rotate(-2deg) scale(1);
+  }
+}
+
+.app-shell[data-reaction="happy"] .boar-eye__iris,
+.app-shell[data-reaction="encouraging"] .boar-eye__iris {
+  transform: scaleY(0.82);
+}
+
+.app-shell[data-reaction="sleepy"] .boar-eye__iris {
+  transform: scaleY(0.18);
+}
+
+.app-shell[data-reaction="thinking"] .boar-eye__iris {
+  transform: translateX(2px) scaleY(0.92);
+}
+
+.app-shell[data-reaction="celebrating"] .boar-eye__iris {
+  transform: scaleY(1.06);
+}
+
+.app-shell[data-reaction="sleepy"] .boar-eye__glow {
+  opacity: 0.5;
+}
+
+.app-shell[data-reaction="celebrating"] .boar-eye__glow {
+  fill: #ffd27a;
+  filter: drop-shadow(0 0 8px rgba(255, 210, 122, 0.55));
+}
+
+.app-shell.reduce-motion .stunt-layer {
+  display: none;
+}
+
 @media (max-width: 1180px) {
   .app-content {
     padding: 28px 28px 36px;
@@ -2366,5 +2701,9 @@ select:focus-visible {
   .compact-stage__wake {
     animation: none !important;
     transition: none !important;
+  }
+
+  .stunt-layer {
+    display: none;
   }
 }

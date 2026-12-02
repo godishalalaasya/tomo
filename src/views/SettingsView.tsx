@@ -6,6 +6,12 @@ import {
   hotkeyFromKeyboardEvent,
   isModifierKey,
 } from "../lib/hotkey";
+import {
+  STUNT_DEFINITIONS,
+  STUNT_FREQUENCY_OPTIONS,
+  STUNT_PREVIEWS,
+} from "../stunts/policy";
+import type { StuntId } from "../stunts/types";
 import { BoarMark } from "../components/BoarMark";
 import { Icon } from "../components/Icon";
 
@@ -61,22 +67,30 @@ function Toggle({
 
 export function SettingsView({
   settings,
+  budgetSpent,
   onChange,
   onClearData,
   onFocusMinutesChange,
   onHotkeyChange,
+  onPreviewStunt,
   onQuit,
 }: {
   settings: Settings;
+  budgetSpent: number;
   onChange: (patch: Partial<Settings>) => void;
   onClearData: () => void;
   onFocusMinutesChange: (minutes: number) => void;
   onHotkeyChange: (hotkey: string) => Promise<string | null>;
+  onPreviewStunt: (stunt: StuntId) => void;
   onQuit: () => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
   const [hotkeyError, setHotkeyError] = useState<string | null>(null);
+  const frequencyLabel =
+    STUNT_FREQUENCY_OPTIONS.find(
+      (option) => option.id === settings.stuntFrequency,
+    )?.label ?? "Rare";
 
   useEffect(() => {
     if (!recording) return;
@@ -279,6 +293,177 @@ export function SettingsView({
         <section className="panel settings-panel">
           <div className="panel__header">
             <div>
+              <span className="eyebrow">STUNTS</span>
+              <h2>Celebrate the hit</h2>
+            </div>
+            <Icon name="spark" size={18} className="panel__spark" />
+          </div>
+
+          <div className="setting-row setting-row--column">
+            <div className="setting-row__line">
+              <span>
+                <strong>Frequency</strong>
+                <small>
+                  How often Tomo cuts loose after a win or a quiet stretch.
+                </small>
+              </span>
+              <span className="setting-value setting-value--small">
+                {frequencyLabel}
+              </span>
+            </div>
+            <div
+              className="segmented segmented--wide"
+              role="radiogroup"
+              aria-label="Stunt frequency"
+            >
+              {STUNT_FREQUENCY_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.stuntFrequency === option.id}
+                  className={
+                    settings.stuntFrequency === option.id ? "is-active" : ""
+                  }
+                  title={option.description}
+                  aria-label={`${option.label}: ${option.description}`}
+                  onClick={() => onChange({ stuntFrequency: option.id })}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="setting-row setting-row--column">
+            <div className="setting-row__line">
+              <span>
+                <strong>Proactive budget</strong>
+                <small>
+                  Long-idle stunts per day. Wins you trigger yourself always
+                  get their moment.
+                </small>
+              </span>
+              <span className="setting-value">{settings.stuntBudget}</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="10"
+              step="1"
+              value={settings.stuntBudget}
+              onChange={(event) =>
+                onChange({ stuntBudget: Number(event.target.value) })
+              }
+              aria-label="Daily proactive stunt budget"
+              style={
+                {
+                  "--range-fill": `${settings.stuntBudget * 10}%`,
+                } as CSSProperties
+              }
+            />
+            <div className="range-labels">
+              <span>0 / day</span>
+              <span>10 / day</span>
+            </div>
+            <p className="settings-hint">
+              {settings.stuntBudget === 0
+                ? "Proactive stunts are paused. Direct reactions still play."
+                : budgetSpent >= settings.stuntBudget
+                  ? `Daily budget reached · ${budgetSpent} used today.`
+                  : `${budgetSpent} of ${settings.stuntBudget} proactive ${
+                      settings.stuntBudget === 1 ? "stunt" : "stunts"
+                    } used today.`}
+            </p>
+          </div>
+
+          <Toggle
+            checked={settings.quietHoursEnabled}
+            onChange={(checked) => onChange({ quietHoursEnabled: checked })}
+            label="Quiet hours"
+            description="No automatic stunts while you are winding down."
+          />
+
+          {settings.quietHoursEnabled ? (
+            <div className="setting-row">
+              <span>
+                <strong>Quiet from</strong>
+                <small>Uses your local clock. Overnight is fine.</small>
+              </span>
+              <div className="time-range">
+                <input
+                  className="time-input"
+                  type="time"
+                  value={settings.quietHoursStart}
+                  onChange={(event) =>
+                    onChange({ quietHoursStart: event.target.value })
+                  }
+                  aria-label="Quiet hours start"
+                />
+                <span className="time-range__dash">to</span>
+                <input
+                  className="time-input"
+                  type="time"
+                  value={settings.quietHoursEnd}
+                  onChange={(event) =>
+                    onChange({ quietHoursEnd: event.target.value })
+                  }
+                  aria-label="Quiet hours end"
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <Toggle
+            checked={settings.doNotDisturb}
+            onChange={(checked) => onChange({ doNotDisturb: checked })}
+            label="Do not disturb"
+            description="Silence automatic stunts until you switch it off."
+          />
+
+          <div className="setting-row">
+            <span>
+              <strong>Fullscreen</strong>
+              <small>Tomo stays still while another app covers the screen.</small>
+            </span>
+            <span className="setting-value setting-value--small">AUTO</span>
+          </div>
+
+          <div className="setting-row setting-row--column">
+            <div className="setting-row__line">
+              <span>
+                <strong>Rehearse</strong>
+                <small>Preview a stunt. This never spends your budget.</small>
+              </span>
+            </div>
+            <div className="stunt-preview">
+              {STUNT_PREVIEWS.map((stunt) => (
+                <button
+                  key={stunt}
+                  type="button"
+                  className="button button--ghost button--small"
+                  aria-label={`Rehearse ${STUNT_DEFINITIONS[stunt].label}`}
+                  onClick={() => onPreviewStunt(stunt)}
+                >
+                  {STUNT_DEFINITIONS[stunt].label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settings-note">
+            <Icon name="shield" size={17} />
+            <p>
+              One stunt at a time, never blocking input, and never looping.
+              Stunts stay quiet during focus, fullscreen, quiet hours, DND,
+              compact mode, and reduced motion.
+            </p>
+          </div>
+        </section>
+
+        <section className="panel settings-panel">
+          <div className="panel__header">
+            <div>
               <span className="eyebrow">APPEARANCE</span>
               <h2>Companion</h2>
             </div>
@@ -299,7 +484,7 @@ export function SettingsView({
             checked={settings.reducedMotion}
             onChange={(checked) => onChange({ reducedMotion: checked })}
             label="Reduce motion"
-            description="Stop breathing, blinking, and entrance animations."
+            description="Stop idle motion and turn big stunts into small mood reactions."
           />
 
           <div className="settings-note">
@@ -336,10 +521,11 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.3.0</h2>
+            <h2>Tomo v0.4.0</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
-              Phase 1 adds a tray companion you can summon on your own terms.
+              Phase 2 adds short, event-driven stunts with quiet hours, DND, and
+              a daily proactive budget.
             </p>
             <div className="about-panel__meta">
               <span>Original character</span>

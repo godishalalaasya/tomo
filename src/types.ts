@@ -1,3 +1,5 @@
+import type { StuntFrequency } from "./stunts/types";
+
 export type View = "today" | "focus" | "log" | "progress" | "settings";
 
 export type Task = {
@@ -22,6 +24,12 @@ export type Settings = {
   reducedMotion: boolean;
   visibilityMode: VisibilityMode;
   summonHotkey: string;
+  stuntFrequency: StuntFrequency;
+  stuntBudget: number;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  doNotDisturb: boolean;
 };
 
 export type TimerApi = {

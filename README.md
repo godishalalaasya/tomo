@@ -4,10 +4,11 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 1 complete (`v0.3.0`).** Tomo is a resizable desktop app with
-local tasks, a focus timer, a study log, progress, settings, and full summon
-control. He can be called by a global hotkey, a tray click, or a click on his
-compact form, and he never self-appears in "Only when I call him" mode.
+**Status: Phase 2 implemented (`v0.4.0`); target-machine validation pending.**
+Tomo is a resizable desktop app with local tasks, a focus timer, a study log,
+progress, settings, full summon control, and five short event-driven stunts. He
+can be called by a global hotkey, a tray click, or a click on his compact form,
+and he never self-appears in "Only when I call him" mode.
 
 > Phase 0 is complete and unchanged. Its spike report and measurements remain in
 > [docs/phase-0-report.md](docs/phase-0-report.md).
@@ -23,12 +24,17 @@ compact form, and he never self-appears in "Only when I call him" mode.
 - Focus timer with 25/45/60 minute presets, start/pause/resume/reset, and
   automatic session logging.
 - Local study tasks with subjects, completion, and deletion.
+- Five short stunts: front flip, boar charge, victory pose, stretch/yawn, and a
+  drag tumble. One at a time, CSS/SVG only, never blocking input.
+- Off / Rare / Normal / Extra frequency control, **Rare** by default.
+- Quiet hours (22:00–07:00 by default), manual **Do not disturb**, automatic
+  fullscreen suppression, and a three-per-day proactive stunt budget.
 - Daily focus goal, weekly rhythm chart, session history, and streak-free
   progress language.
 - Local persistence for tasks, sessions, and preferences, plus a confirmed
   **Clear local data** action.
-- Reduced-motion support and periodic idle animation instead of continuous
-  compositor work.
+- Reduced-motion support: idle animation stops and large stunts become small
+  mood reactions; periodic idle animation avoids continuous compositor work.
 - Original boar-masked character with six moods and an `AnimationAdapter`
   boundary for future sprite-sheet or Rive art.
 - Custom app icon and a dark indigo / teal / ember Taisho-inspired theme.
@@ -54,10 +60,10 @@ compact form, and he never self-appears in "Only when I call him" mode.
 
 ## Planned next
 
-- **Stunts and personality (Phase 2):** 3–5 short event-driven animations
-  (front flip, boar charge, shadow-boxing, victory pose, stretch/yawn, drag
-  tumble), a frequency setting, and suppression during focus, fullscreen, quiet
-  hours, DND, hidden/minimized, and reduced motion.
+- **Phase 2 target-machine validation:** run the Windows restart, suppression,
+  and peak-animation checks listed in the
+  [Phase 2 report](docs/phase-2-report.md). The code and policy tests are done;
+  the performance gates are not claimed yet.
 - **Editable study path (Phase 3):** create, rename, reorder, split, and delete
   subjects, topics, and milestones at any time. Status changes only from
   explicit user actions. AI may suggest changes, but each one needs approval and
@@ -95,8 +101,9 @@ to feel like a training room, not a KPI dashboard.
 
 Tomo is loud, boastful, competitive, and warm. He mocks the size of the mountain,
 never the user. He does not mention missed goals unless asked, never uses streak
-debt, and never nags. His hype is on a notification budget and respects quiet
-hours.
+debt, and never nags. His hype is on a notification budget (three proactive
+long-idle stunts per day by default) and respects quiet hours, DND, focus
+sessions, fullscreen apps, and reduced motion.
 
 ## Growth, Pomodoro, stunts, and voice
 
@@ -109,9 +116,11 @@ hours.
 - **Custom Pomodoro:** editable focus/break lengths and rounds, saved presets,
   no-penalty pause/extend/skip/end, optional auto-start, topic-linked sessions
   logged only after confirmation, and sessions that start only by user action.
-- **Stunts:** 3–5 short animations (flip, boar charge, shadow-boxing, victory
-  pose, stretch/yawn, drag tumble) with frequency controls and suppression
-  during focus, fullscreen, quiet hours, DND, and reduced motion.
+- **Stunts:** five short animations (front flip, boar charge, victory pose,
+  stretch/yawn, drag tumble) with Off/Rare/Normal/Extra frequency controls and
+  suppression during focus, fullscreen, quiet hours, DND, hidden/minimized
+  windows, compact mode, and reduced motion. One at a time, never blocking
+  input, and no idle loop.
 - **Voice:** push-to-talk only, visible microphone indicator, no audio stored by
   default, TTS mute toggle, Windows speech by default, cloud voice only as
   explicit opt-in, and no real-voice cloning.
@@ -125,7 +134,7 @@ These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 |---|---|---|
 | 0 | Desktop shell spike | Complete, frozen |
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
-| 2 | Stunts and personality | Next |
+| 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Planned |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
 | 5 | Voice | Planned |
@@ -152,6 +161,12 @@ npm install
 npm run tauri dev
 ```
 
+Run the local checks:
+
+```powershell
+npm run check
+```
+
 ## Build a release binary
 
 ```powershell
@@ -172,6 +187,11 @@ cores** visible idle over 60 seconds. The final `v0.3.0` summon build measured
 budgets pass: ≤0.5% CPU and ≤200 MB private working set, with no WebView2
 process recreation across hide/show. WebView2 remains the memory floor. See the
 [Phase 1 report](docs/phase-1-report.md).
+
+Phase 2 `v0.4.0` adds only short CSS/SVG bursts and a single event-driven idle
+timeout. Its peak CPU/memory measurement is still pending on the target machine;
+the [Phase 2 report](docs/phase-2-report.md) records the exact procedure and
+does not claim numbers before they run.
 
 Performance rules for later phases:
 
@@ -215,25 +235,35 @@ Performance rules for later phases:
   close-to-tray, compact click-to-wake, three visibility modes, entrance
   animation, and the original boar-mask character. See the
   [release notes](docs/release-notes-v0.3.0.md).
+- **v0.4.0 (release candidate)** — Phase 2 stunts: five event-driven animations,
+  frequency control, quiet hours, DND, proactive budget, reduced-motion
+  fallback, and fullscreen suppression. The Windows artifact, target
+  measurements, and Git tag are pending. See the
+  [release notes](docs/release-notes-v0.4.0.md).
 
 ## Project layout
 
 ```text
 src/
   character/          AnimationAdapter contract and docs
-  components/         Character, titlebar, navigation, timer, tasks, icons
-  lib/                Formatting, persistence, timer, idle animation, hotkey
+  components/         Character, titlebar, navigation, timer, tasks, stunts, icons
+  lib/                Formatting, persistence, timer, idle, hotkey, window drag
+  stunts/             Stunt catalogue, suppression policy, director
   views/              Today, Focus, Study log, Progress, Settings
 src-tauri/            Rust/Tauri backend, window config, tray, hotkey, icons
 docs/
   phase-0-report.md   Frozen Phase 0 spike report
   phase-1-report.md   App foundation + summon validation and measurements
+  phase-2-report.md   Stunts, suppression matrix, and pending target checks
   release-notes-v0.2.0.md
   release-notes-v0.3.0.md
+  release-notes-v0.4.0.md
   roadmap.md          Phases, theme, personality, RAM/CPU impact
   definition-of-done.md
 scripts/icon.html     Source for the original app icon
 scripts/measure-app.ps1
+scripts/measure-stunt-peak.ps1
+scripts/test-stunt-policy.mjs
 scripts/validate-window.ps1
 scripts/validate-drag-resize.ps1
 scripts/validate-summon.ps1

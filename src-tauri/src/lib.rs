@@ -257,6 +257,85 @@ async fn quit_tomo(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Tells the webview whether another app is covering its whole monitor. Tomo
+/// uses it to suppress stunts behind games, video players, and borderless
+/// fullscreen windows. The check runs only while evaluating a stunt trigger.
+#[tauri::command]
+fn foreground_is_fullscreen() -> bool {
+    #[cfg(windows)]
+    {
+        windows_fullscreen::foreground_is_fullscreen()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+#[cfg(windows)]
+mod windows_fullscreen {
+    use std::mem::size_of;
+
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowLongW, GetWindowRect,
+        GetWindowThreadProcessId, GWL_STYLE, WS_CAPTION, WS_THICKFRAME,
+    };
+
+    fn covers_monitor(window: &RECT, monitor: &RECT) -> bool {
+        let tolerance = 2;
+        window.left <= monitor.left + tolerance
+            && window.top <= monitor.top + tolerance
+            && window.right >= monitor.right - tolerance
+            && window.bottom >= monitor.bottom - tolerance
+    }
+
+    pub fn foreground_is_fullscreen() -> bool {
+        unsafe {
+            let window = GetForegroundWindow();
+            if window == GetShellWindow() || window == GetDesktopWindow() {
+                return false;
+            }
+
+            let mut process_id = 0u32;
+            let _ = GetWindowThreadProcessId(window, &mut process_id);
+            if process_id == GetCurrentProcessId() {
+                return false;
+            }
+
+            let mut window_rect: RECT = std::mem::zeroed();
+            if GetWindowRect(window, &mut window_rect) == 0 {
+                return false;
+            }
+            if window_rect.right <= window_rect.left || window_rect.bottom <= window_rect.top {
+                return false;
+            }
+
+            let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
+            let mut monitor_info: MONITORINFO = std::mem::zeroed();
+            monitor_info.cbSize = size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(monitor, &mut monitor_info) == 0 {
+                return false;
+            }
+
+            // A normal maximized window stops at the taskbar. A window that
+            // covers the whole monitor and has no normal caption/frame is a
+            // fullscreen app or a borderless game.
+            if !covers_monitor(&window_rect, &monitor_info.rcMonitor) {
+                return false;
+            }
+            let style = GetWindowLongW(window, GWL_STYLE) as u32;
+            let has_caption = style & (WS_CAPTION as u32) == (WS_CAPTION as u32);
+            let has_frame = style & (WS_THICKFRAME as u32) != 0;
+            !has_caption || !has_frame
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -268,7 +347,8 @@ pub fn run() {
             hide_window,
             set_compact_window,
             set_summon_hotkey,
-            quit_tomo
+            quit_tomo,
+            foreground_is_fullscreen
         ])
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()

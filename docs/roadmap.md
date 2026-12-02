@@ -63,7 +63,7 @@ a wall of KPI cards.
 |---|---|---|
 | 0 | Desktop shell spike | Complete, frozen |
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
-| 2 | Stunts and personality | Next |
+| 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Planned |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
 | 5 | Voice | Planned |
@@ -136,26 +136,52 @@ machine; RAM/CPU measured and recorded. All criteria passed in the
 [Phase 1 report](./phase-1-report.md): 33/33 end-to-end checks, 166.4 MB visible
 private working set at 0.249% all cores, and 147.1 MB hidden at 0.226%.
 
-### Phase 2 — Stunts and personality
+### Phase 2 — Stunts and personality (implemented in `v0.4.0`, target validation pending)
 
 Short, event-driven animations that make the companion feel alive without
 turning the desktop into a circus.
 
-- Start with 3–5 stunts from: front flip, boar charge across the window,
-  shadow-boxing, victory pose, stretch/yawn, tumble when dragged.
-- Trigger on explicit events: task completed, focus session completed, rank-up,
-  long idle, or drag release.
-- Frequency setting: off, rare, normal, extra. Default rare.
-- Suppress automatically during focus sessions, fullscreen apps, quiet hours,
-  do-not-disturb, and when the window is hidden or minimized.
+**Shipped in `v0.4.0`**
+
+- Five stunts from the approved set: **front flip**, **boar charge**,
+  **victory pose**, **stretch/yawn**, and **drag tumble**. Shadow-boxing was
+  left out to keep the set at five.
+- Explicit triggers:
+  - focus session completed → victory pose or front flip;
+  - task completed → boar charge or victory pose;
+  - long idle → stretch/yawn;
+  - window drag released → tumble.
+  - Rank-up is reserved for Phase 3 and can reuse the same director.
+- Frequency setting: **Off**, **Rare** (default), **Normal**, **Extra**, with
+  per-trigger chances, cooldowns, and idle delays. A completed focus session
+  always gets its moment; the one-at-a-time guard still applies.
+- Automatic suppression during focus sessions, fullscreen apps, quiet hours,
+  do-not-disturb, hidden/minimized windows, compact mode, reduced motion, a
+  spent proactive budget, an active stunt, and the short cooldown.
+- Quiet hours are persisted and default to **22:00–07:00**, including overnight
+  ranges. DND is a manual settings toggle in this phase; OS-level DND detection
+  belongs to the Phase 4 activity-awareness opt-in.
 - Reduced motion disables flips, charges, and other large movements; small
-  mood reactions remain.
-- One stunt at a time, no looping particles, and no stunt that blocks input.
-- Notification budget: at most three proactive interruptions per day by
-  default; never mention missed goals.
+  mood reactions remain and still respect the proactive budget.
+- One stunt at a time, CSS/SVG only, one-shot animations, no looping particles,
+  no input blocking (`pointer-events: none`), and no background polling.
+- Proactive notification budget defaults to **three long-idle stunts per day**
+  and is stored per local calendar day. Direct reactions to a finished task or
+  session do not spend it. Missing goals are never mentioned.
+- Settings includes frequency, budget, quiet hours, DND, and **Rehearse**
+  buttons for deterministic previews. Previews ignore frequency, quiet hours,
+  and DND, but still respect hidden/compact state and reduced motion.
+- Fullscreen suppression uses a native Win32 foreground-window check on
+  Windows and returns false elsewhere.
 
 **Exit criteria:** all suppression rules tested; frequency and reduced-motion
 settings persist; stunts add no idle CPU; peak animation cost measured.
+
+Status: the 27-check policy matrix, TypeScript production build, and
+Windows-target Rust compile pass. The final Windows restart/persistence check,
+interactive suppression walkthrough, and peak CPU/memory measurement still need
+to run on the target i3-1005G1 / 8 GB machine before the phase is marked
+complete. No Phase 2 performance numbers are claimed yet.
 
 ### Phase 3 — Editable study path, ranks, and growth
 
@@ -295,6 +321,10 @@ and **0.249%** of all cores visible idle; **147.1 MB** and **0.226%** when
 hidden to the tray. The hidden ≤0.5% gate and the ≤200 MB memory budget both
 pass, and the WebView2 browser PID does not change across hide/show.
 
+Phase 2 `v0.4.0` is implemented but not yet measured on the target machine.
+The expected impact below remains a budget, not a result; the Phase 2 report
+lists the exact runtime and peak-animation checks still required.
+
 | Area | Expected impact | Guardrail |
 |---|---|---|
 | Phase 1 app shell UI | Measured 166.4 MB private working set in `v0.3.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
@@ -305,7 +335,7 @@ pass, and the WebView2 browser PID does not change across hide/show.
 | Editable study path and notes | <2 MB | Local JSON or SQLite; no background jobs; undo journal is bounded |
 | AI path suggestions (future, opt-in) | Negligible local memory for cloud API; a local model is 1–4 GB+ and unsuitable as a default on 8 GB | Cloud only on explicit request with a clear data-sent notice; suggestions are pending proposals, never auto-applied; no local model by default |
 | Idle animation | Near-zero when paused; periodic transitions while visible | No continuous keyframe loops; ≤2% all-core CPU visible idle |
-| Stunts (CSS/SVG) | +0–2 MB; short CPU bursts | One at a time, ≤2 s, disabled when hidden/fullscreen/focus/quiet/DND/reduced motion |
+| Stunts (CSS/SVG) | +0–2 MB expected; Phase 2 target measurement pending | One at a time, ≤2 s, disabled when hidden/fullscreen/focus/quiet/DND/reduced motion; no idle loop |
 | Stunts (Rive, optional) | +10–25 MB runtime/textures, GPU work | Only after measuring; keep SVG fallback |
 | Growth data | <1 MB | JSON or SQLite; no background jobs |
 | Activity awareness | <5 MB | Event-driven or ≥5 s polling; off by default |
@@ -318,5 +348,7 @@ pass, and the WebView2 browser PID does not change across hide/show.
 - [Definition of Done](./definition-of-done.md)
 - [Phase 0 report](./phase-0-report.md)
 - [Phase 1 report](./phase-1-report.md)
+- [Phase 2 report](./phase-2-report.md)
 - [Release notes v0.3.0](./release-notes-v0.3.0.md)
+- [Release notes v0.4.0](./release-notes-v0.4.0.md)
 - [Character animation adapter](../src/character/README.md)

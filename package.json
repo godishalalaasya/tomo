@@ -1,12 +1,14 @@
 {
   "name": "tomo",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test:stunts": "node scripts/test-stunt-policy.mjs",
+    "check": "npm run test:stunts && npm run build",
     "tauri": "tauri"
   },
   "dependencies": {

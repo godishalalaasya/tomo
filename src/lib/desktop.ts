@@ -41,6 +41,20 @@ export async function quitTomo() {
   await invoke("quit_tomo");
 }
 
+/**
+ * True when the foreground Windows app covers its whole monitor. Stunts use
+ * this to stay quiet behind games, video players, and borderless fullscreen
+ * apps. Outside Tauri (or on non-Windows) it is always false.
+ */
+export async function foregroundIsFullscreen() {
+  if (!inTauri()) return false;
+  try {
+    return await invoke<boolean>("foreground_is_fullscreen");
+  } catch {
+    return false;
+  }
+}
+
 export function errorMessage(error: unknown) {
   if (typeof error === "string") return error;
   if (error instanceof Error) return error.message;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { CompactView } from "./components/CompactView";
 import { Sidebar } from "./components/Sidebar";
+import { StuntOverlay } from "./components/StuntOverlay";
 import { TitleBar } from "./components/TitleBar";
 import { WindowResize } from "./components/WindowResize";
 import {
@@ -26,7 +27,18 @@ import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
 import { inTauri } from "./lib/tauri";
 import { useFocusTimer } from "./lib/useFocusTimer";
 import { useIdleAnimation } from "./lib/useIdleAnimation";
+import { useLongIdle } from "./lib/useLongIdle";
 import { usePersistentState } from "./lib/usePersistentState";
+import { useStuntBudget } from "./lib/useStuntBudget";
+import { useWindowDragRelease } from "./lib/useWindowDragRelease";
+import {
+  DEFAULT_QUIET_HOURS_END,
+  DEFAULT_QUIET_HOURS_START,
+  DEFAULT_STUNT_BUDGET,
+  DEFAULT_STUNT_FREQUENCY,
+  idleDelayMs,
+} from "./stunts/policy";
+import { useStuntDirector } from "./stunts/useStuntDirector";
 import type { Settings, StudySession, Task, View } from "./types";
 import { FocusView } from "./views/FocusView";
 import { LogView } from "./views/LogView";
@@ -41,6 +53,12 @@ const defaultSettings: Settings = {
   reducedMotion: false,
   visibilityMode: "always",
   summonHotkey: DEFAULT_SUMMON_HOTKEY,
+  stuntFrequency: DEFAULT_STUNT_FREQUENCY,
+  stuntBudget: DEFAULT_STUNT_BUDGET,
+  quietHoursEnabled: true,
+  quietHoursStart: DEFAULT_QUIET_HOURS_START,
+  quietHoursEnd: DEFAULT_QUIET_HOURS_END,
+  doNotDisturb: false,
 };
 
 function numberInRange(value: unknown, fallback: number, min: number, max: number) {
@@ -48,9 +66,17 @@ function numberInRange(value: unknown, fallback: number, min: number, max: numbe
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
+function timeValue(value: unknown, fallback: string) {
+  return typeof value === "string" &&
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+    ? value
+    : fallback;
+}
+
 function normalizeSettings(value: unknown): Settings {
   const raw =
     value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const stuntFrequency = raw.stuntFrequency;
 
   return {
     focusMinutes: numberInRange(raw.focusMinutes, 25, 1, 180),
@@ -64,6 +90,26 @@ function normalizeSettings(value: unknown): Settings {
       typeof raw.summonHotkey === "string" && raw.summonHotkey.trim()
         ? raw.summonHotkey.trim()
         : DEFAULT_SUMMON_HOTKEY,
+    stuntFrequency:
+      stuntFrequency === "off" ||
+      stuntFrequency === "normal" ||
+      stuntFrequency === "extra" ||
+      stuntFrequency === "rare"
+        ? stuntFrequency
+        : DEFAULT_STUNT_FREQUENCY,
+    stuntBudget: numberInRange(
+      raw.stuntBudget,
+      DEFAULT_STUNT_BUDGET,
+      0,
+      10,
+    ),
+    quietHoursEnabled: raw.quietHoursEnabled !== false,
+    quietHoursStart: timeValue(
+      raw.quietHoursStart,
+      DEFAULT_QUIET_HOURS_START,
+    ),
+    quietHoursEnd: timeValue(raw.quietHoursEnd, DEFAULT_QUIET_HOURS_END),
+    doNotDisturb: raw.doNotDisturb === true,
   };
 }
 
@@ -108,8 +154,11 @@ function App() {
   const [entrance, setEntrance] = useState(false);
 
   const entranceTimer = useRef<number | null>(null);
+  const sessionStuntTimer = useRef<number | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const budget = useStuntBudget();
+  const directorRef = useRef<ReturnType<typeof useStuntDirector> | null>(null);
 
   const reduceMotion = settings.reducedMotion || systemReducedMotion;
   const { breathing, blinking } = useIdleAnimation(!reduceMotion && windowVisible);
@@ -133,6 +182,9 @@ function App() {
     return () => {
       if (entranceTimer.current !== null) {
         window.clearTimeout(entranceTimer.current);
+      }
+      if (sessionStuntTimer.current !== null) {
+        window.clearTimeout(sessionStuntTimer.current);
       }
     };
   }, []);
@@ -205,14 +257,73 @@ function App() {
 
       // A finished session is the Phase 1 "timer" appearance. It must never
       // wake Tomo when the user chose "Only when I call him".
+      const playVictory = () => {
+        void directorRef.current?.play("session");
+      };
+      // The timer still reports "running" for the rest of this effect. Delay
+      // the stunt until React has cleared that state, otherwise the focus
+      // suppression check would silently eat every session celebration.
+      const scheduleVictory = () => {
+        if (sessionStuntTimer.current !== null) {
+          window.clearTimeout(sessionStuntTimer.current);
+        }
+        sessionStuntTimer.current = window.setTimeout(() => {
+          sessionStuntTimer.current = null;
+          playVictory();
+        }, 350);
+      };
       if (settings.visibilityMode !== "summon") {
-        void summonWindow(false).catch((error) => setToast(errorMessage(error)));
+        void summonWindow(false)
+          // Give the visibility/compact events time to reach React before the
+          // director checks whether the window may show a stunt.
+          .then(scheduleVictory)
+          .catch((error) => setToast(errorMessage(error)));
+      } else {
+        scheduleVictory();
       }
     },
     [intention, setSessions, settings.visibilityMode],
   );
 
   const timer = useFocusTimer(settings.focusMinutes, addSession);
+  const timerPaused =
+    !timer.running &&
+    timer.remainingSeconds > 0 &&
+    timer.remainingSeconds < timer.durationMinutes * 60;
+  const focusActive = timer.running || timerPaused;
+
+  const director = useStuntDirector({
+    settings,
+    focusActive,
+    windowVisible,
+    compact,
+    reduceMotion,
+    budgetSpent: budget.spent,
+    onSpendBudget: budget.spend,
+  });
+
+  useEffect(() => {
+    directorRef.current = director;
+  }, [director]);
+
+  useWindowDragRelease(
+    windowVisible && !compact && settings.stuntFrequency !== "off",
+    () => {
+      void director.play("drag");
+    },
+  );
+
+  useLongIdle(
+    windowVisible &&
+      !compact &&
+      !focusActive &&
+      settings.stuntFrequency !== "off" &&
+      budget.spent < settings.stuntBudget,
+    idleDelayMs(settings.stuntFrequency),
+    () => {
+      void director.play("idle");
+    },
+  );
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -285,11 +396,17 @@ function App() {
   }
 
   function toggleTask(id: string) {
+    const target = tasks.find((task) => task.id === id);
+    const completing = target ? !target.done : false;
     setTasks((current) =>
       current.map((task) =>
         task.id === id ? { ...task, done: !task.done } : task,
       ),
     );
+    if (completing) {
+      setToast("Target down. Tomo is taking full credit.");
+      void director.play("task");
+    }
   }
 
   function addTask(title: string, subject: string) {
@@ -327,6 +444,12 @@ function App() {
     timer.setDurationMinutes(defaultSettings.focusMinutes);
     timer.reset();
     void setSummonHotkey(DEFAULT_SUMMON_HOTKEY).catch(() => undefined);
+    if (sessionStuntTimer.current !== null) {
+      window.clearTimeout(sessionStuntTimer.current);
+      sessionStuntTimer.current = null;
+    }
+    budget.reset();
+    director.cancel();
     setToast("Local data cleared.");
   }
 
@@ -344,7 +467,7 @@ function App() {
     .join(" ");
 
   return (
-    <div className={rootClass}>
+    <div className={rootClass} data-reaction={director.reactionMood ?? undefined}>
       <TitleBar compact={compact} onExpand={() => void wakeFromCompact()} />
 
       {compact ? (
@@ -394,10 +517,12 @@ function App() {
               {view === "settings" ? (
                 <SettingsView
                   settings={settings}
+                  budgetSpent={budget.spent}
                   onChange={updateSettings}
                   onClearData={clearData}
                   onFocusMinutesChange={updateFocusMinutes}
                   onHotkeyChange={updateHotkey}
+                  onPreviewStunt={director.preview}
                   onQuit={() => void quit()}
                 />
               ) : null}
@@ -405,6 +530,8 @@ function App() {
           </div>
         </>
       )}
+
+      <StuntOverlay stunt={director.current} />
 
       {toast ? (
         <div className="toast" role="status">

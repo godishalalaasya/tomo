@@ -117,14 +117,28 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Final `v0.3.0` validation: 33/33 checks passed; visible 166.4 MB / 0.249% all
   cores; hidden 147.1 MB / 0.226% all cores; same WebView2 PID across hide/show.
 
-### Phase 2 — Stunts
+### Phase 2 — Stunts (implemented in `v0.4.0`; target validation pending)
 
-- 3–5 stunts with explicit triggers.
-- Frequency setting (off / rare / normal / extra).
-- Suppression during focus, fullscreen, quiet hours, DND, hidden/minimized, and
-  reduced motion.
-- No stunt blocks input or runs more than once at a time.
-- Measured peak CPU and memory impact.
+- Five stunts with explicit triggers: front flip, boar charge, victory pose,
+  stretch/yawn, and drag tumble. Rank-up reuses the director in Phase 3.
+- Frequency setting (off / rare / normal / extra), default rare, with the
+  per-trigger chances, cooldowns, and idle delays documented in the
+  [Phase 2 report](./phase-2-report.md).
+- Suppression during focus, fullscreen, quiet hours, DND, hidden/minimized,
+  compact mode, reduced motion, an exhausted proactive budget, an active stunt,
+  and the short cooldown.
+- No stunt blocks input, lasts more than two seconds, loops particles, or runs
+  more than once at a time.
+- Proactive budget defaults to three long-idle stunts per calendar day and
+  persists; direct task/session reactions do not spend it.
+- Frequency, proactive budget, quiet hours, DND, and reduced motion persist.
+- Reduced motion replaces large movements with small mood reactions and still
+  respects the proactive budget.
+- Policy matrix: 27/27 checks pass (`npm run test:stunts`).
+- **Pending target-machine gates:** restart persistence walkthrough,
+  interactive suppression walkthrough, and measured peak CPU/memory impact.
+  These are listed in the [Phase 2 report](./phase-2-report.md); no performance
+  numbers are claimed until they run.
 
 ### Phase 3 — Editable study path and growth
 
