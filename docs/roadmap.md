@@ -51,8 +51,8 @@ a wall of KPI cards.
 
 ### Character
 
-- Original small boar-masked warrior: cream boar mask, indigo haori, teal eyes,
-  ember facial marks.
+- Original small boar-masked warrior: fluffy grey boar head with a thick neck
+  ruff, broad pink snout, ivory tusks, large blue-green eyes, and an indigo haori.
 - Six moods: `idle`, `happy`, `sleepy`, `thinking`, `encouraging`, `celebrating`.
 - Growth unlocks new original looks and ranks as topics are completed.
 - Moods are part of the renderer contract, not hard-coded into views.
@@ -62,8 +62,8 @@ a wall of KPI cards.
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Desktop shell spike | Complete, frozen |
-| 1 | Character shell, app foundation, and summon control | In progress (`v0.2.0` foundation; summon control pending) |
-| 2 | Stunts and personality | Planned |
+| 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
+| 2 | Stunts and personality | Next |
 | 3 | Editable study path, ranks, and growth | Planned |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
 | 5 | Voice | Planned |
@@ -79,9 +79,11 @@ click-through region, drag, idle animation pause, and measured RAM/CPU on the
 target machine. See [phase-0-report.md](./phase-0-report.md). Do not rewrite
 Phase 0 history.
 
-### Phase 1 — Character shell, app foundation, and summon control (current)
+### Phase 1 — Character shell, app foundation, and summon control (complete)
 
-Deliver a proper resizable Windows app rather than a floating popup.
+Deliver a proper resizable Windows app rather than a floating popup. Phase 1
+shipped in two builds: the app foundation in `v0.2.0` and summon control in
+`v0.3.0`.
 
 **App foundation (in v0.2.0)**
 
@@ -102,7 +104,7 @@ Deliver a proper resizable Windows app rather than a floating popup.
   and 0.81% of all cores visible idle. See
   [phase-1-report.md](./phase-1-report.md).
 
-**Summon control (remaining in Phase 1)**
+**Summon control (in v0.3.0)**
 
 - Configurable summon hotkey with a short entrance animation.
 - Tray icon click shows the app; compact mode wakes on click.
@@ -117,14 +119,22 @@ Deliver a proper resizable Windows app rather than a floating popup.
 - Scheduled appearances themselves are created and edited in Phase 4, and must
   respect the visibility mode, quiet hours, notification budget, focus sessions,
   fullscreen apps, and DND.
-- Hiding to tray must not recreate the WebView2 process, and idle animation must
-  suspend while hidden.
+- Hiding to tray does not recreate the WebView2 process, and idle animation
+  suspends while hidden.
+- Launch-mode persistence lives in the native shell
+  (`%APPDATA%\com.tomo.study\visibility.txt`), so hidden modes do not flash a
+  window while the webview boots.
+- The original fluffy grey boar head, thick neck ruff, broad pink snout, upward
+  ivory tusks, blue-green eyes, and woven haori remain the Phase 1 character
+  direction. The design is original and does not copy any official character art.
 
 **Exit criteria:** window controls and edge resizing work; tasks and sessions
 persist across restarts; reduced motion disables idle movement; summon hotkey,
 tray click, compact wake, and all three visibility modes work; "Only when I call
 him" is proven never to self-show; release build runs on the target i3/8GB
-machine; RAM/CPU measured and recorded.
+machine; RAM/CPU measured and recorded. All criteria passed in the
+[Phase 1 report](./phase-1-report.md): 33/33 end-to-end checks, 166.4 MB visible
+private working set at 0.249% all cores, and 147.1 MB hidden at 0.226%.
 
 ### Phase 2 — Stunts and personality
 
@@ -278,13 +288,17 @@ dominates the memory floor.
 Phase 1 `v0.2.0` release: **166.8 MB private working set** over 60 seconds
 (169.8 MB over 30 seconds), **0.81% of all cores** visible idle (0.56–1.85%
 across samples), and **0.18%** with reduced motion, across the seven-process
-tree. WebView2 accounts for about 162 MB. This is inside the visible budgets;
-the hidden ≤0.5% gate still needs tray/summon hiding.
+tree. WebView2 accounts for about 162 MB.
+
+Phase 1 `v0.3.0` release, final summon build: **166.4 MB** private working set
+and **0.249%** of all cores visible idle; **147.1 MB** and **0.226%** when
+hidden to the tray. The hidden ≤0.5% gate and the ≤200 MB memory budget both
+pass, and the WebView2 browser PID does not change across hide/show.
 
 | Area | Expected impact | Guardrail |
 |---|---|---|
-| Phase 1 app shell UI | Measured 166.8 MB private working set in `v0.2.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
-| Summon hotkey, tray icon, show/hide | +2–6 MB app memory; global hotkey is OS-driven; hidden window should suspend work | Event-driven only; no polling; never recreate WebView2 on show/hide; measure hidden and visible states |
+| Phase 1 app shell UI | Measured 166.4 MB private working set in `v0.3.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
+| Summon hotkey, tray icon, show/hide | Measured 147.1 MB hidden at 0.226% all cores; global hotkey is OS-driven; no WebView2 recreation | Event-driven only; no polling; never recreate WebView2 on show/hide; measure hidden and visible states |
 | Compact mode / entrance animation | +0–2 MB; short CPU burst on summon | One short animation; no loop; disabled under reduced motion |
 | Scheduled appearances | <1 MB; one wake timer per schedule | Timer-driven, no per-second polling; suppress in focus/fullscreen/quiet/DND; no replay pile-up |
 | Custom Pomodoro presets | <1 MB; timer work only while a phase is active | 1 Hz interval only during a session; no idle timer; no audio loop |
@@ -304,4 +318,5 @@ the hidden ≤0.5% gate still needs tray/summon hiding.
 - [Definition of Done](./definition-of-done.md)
 - [Phase 0 report](./phase-0-report.md)
 - [Phase 1 report](./phase-1-report.md)
+- [Release notes v0.3.0](./release-notes-v0.3.0.md)
 - [Character animation adapter](../src/character/README.md)

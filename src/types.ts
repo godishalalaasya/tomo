@@ -14,10 +14,14 @@ export type StudySession = {
   label: string;
 };
 
+export type VisibilityMode = "always" | "summon" | "scheduled";
+
 export type Settings = {
   focusMinutes: number;
   dailyGoal: number;
   reducedMotion: boolean;
+  visibilityMode: VisibilityMode;
+  summonHotkey: string;
 };
 
 export type TimerApi = {

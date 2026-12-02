@@ -22,6 +22,8 @@ export type IconName =
   | "spark"
   | "leaf"
   | "chevron-right"
+  | "expand"
+  | "compact"
   | "info";
 
 const icons: Record<IconName, ReactNode> = {
@@ -115,6 +117,18 @@ const icons: Record<IconName, ReactNode> = {
     </>
   ),
   "chevron-right": <path d="M9 18l6-6-6-6" />,
+  expand: (
+    <>
+      <path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" />
+      <path d="M4 4l6 6M20 4l-6 6M20 20l-6-6M4 20l6-6" />
+    </>
+  ),
+  compact: (
+    <>
+      <path d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5" />
+      <path d="M9 9L4 4M15 9l5-5M15 15l5 5M9 15l-5 5" />
+    </>
+  ),
   info: (
     <>
       <circle cx="12" cy="12" r="9" />

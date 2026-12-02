@@ -1,10 +1,33 @@
-import type { CSSProperties } from "react";
-import type { Settings } from "../types";
+import { useEffect, useState, type CSSProperties } from "react";
+import type { Settings, VisibilityMode } from "../types";
 import { formatMinutes } from "../lib/format";
+import {
+  formatHotkey,
+  hotkeyFromKeyboardEvent,
+  isModifierKey,
+} from "../lib/hotkey";
 import { BoarMark } from "../components/BoarMark";
 import { Icon } from "../components/Icon";
 
 const durations = [25, 45, 60];
+
+const visibilityModes: { id: VisibilityMode; label: string; description: string }[] = [
+  {
+    id: "always",
+    label: "Always visible",
+    description: "Show Tomo when the app launches.",
+  },
+  {
+    id: "summon",
+    label: "Only when I call him",
+    description: "Stay in the tray until you click or press the hotkey.",
+  },
+  {
+    id: "scheduled",
+    label: "Hidden until a timer",
+    description: "Appear when a focus session finishes, or when you call him.",
+  },
+];
 
 function Toggle({
   checked,
@@ -41,12 +64,58 @@ export function SettingsView({
   onChange,
   onClearData,
   onFocusMinutesChange,
+  onHotkeyChange,
+  onQuit,
 }: {
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
   onClearData: () => void;
   onFocusMinutesChange: (minutes: number) => void;
+  onHotkeyChange: (hotkey: string) => Promise<string | null>;
+  onQuit: () => void;
 }) {
+  const [recording, setRecording] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [hotkeyError, setHotkeyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!recording) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (event.key === "Escape") {
+        setRecording(false);
+        setHotkeyError(null);
+        return;
+      }
+      if (event.repeat || isModifierKey(event.key)) return;
+
+      const hotkey = hotkeyFromKeyboardEvent(event);
+      if (!hotkey) {
+        setHotkeyError(
+          "Use a modifier plus a letter, number, function key, space, or arrow key.",
+        );
+        return;
+      }
+
+      setSaving(true);
+      void onHotkeyChange(hotkey).then((error) => {
+        setSaving(false);
+        if (error) {
+          setHotkeyError(error);
+        } else {
+          setHotkeyError(null);
+          setRecording(false);
+        }
+      });
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [recording, onHotkeyChange]);
+
   return (
     <div className="page page--settings">
       <header className="page-header">
@@ -62,6 +131,94 @@ export function SettingsView({
       </header>
 
       <div className="settings-layout">
+        <section className="panel settings-panel">
+          <div className="panel__header">
+            <div>
+              <span className="eyebrow">SUMMON</span>
+              <h2>When Tomo shows up</h2>
+            </div>
+            <Icon name="spark" size={18} className="panel__spark" />
+          </div>
+
+          <div className="setting-row setting-row--column">
+            <div className="setting-row__line">
+              <span>
+                <strong>Visibility</strong>
+                <small>Choose what counts as permission to appear.</small>
+              </span>
+            </div>
+            <div className="visibility-options" role="radiogroup" aria-label="Visibility mode">
+              {visibilityModes.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.visibilityMode === mode.id}
+                  className={`visibility-option ${
+                    settings.visibilityMode === mode.id ? "is-active" : ""
+                  }`}
+                  onClick={() => onChange({ visibilityMode: mode.id })}
+                >
+                  <span className="visibility-option__dot" />
+                  <span>
+                    <strong>{mode.label}</strong>
+                    <small>{mode.description}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="setting-row">
+            <span>
+              <strong>Summon hotkey</strong>
+              <small>Works from anywhere in Windows.</small>
+            </span>
+            <div className="hotkey-control">
+              <kbd>{formatHotkey(settings.summonHotkey)}</kbd>
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => {
+                  setHotkeyError(null);
+                  setRecording((current) => !current);
+                }}
+              >
+                {saving ? "Saving…" : recording ? "Listening…" : "Change"}
+              </button>
+            </div>
+          </div>
+
+          {recording ? (
+            <p className="settings-hint">
+              Hold Ctrl, Alt, Shift, or Win and press a key. Esc cancels.
+            </p>
+          ) : null}
+          {hotkeyError ? (
+            <p className="setting-error" role="alert">
+              {hotkeyError}
+            </p>
+          ) : null}
+
+          <div className="setting-row">
+            <span>
+              <strong>Close button</strong>
+              <small>Hides Tomo to the tray; the focus timer keeps running.</small>
+            </span>
+            <span className="setting-value">TO TRAY</span>
+          </div>
+
+          <div className="setting-row">
+            <span>
+              <strong>Quit Tomo</strong>
+              <small>Stops the app and removes the tray icon.</small>
+            </span>
+            <button type="button" className="button button--ghost button--small" onClick={onQuit}>
+              Quit
+            </button>
+          </div>
+        </section>
+
         <section className="panel settings-panel">
           <div className="panel__header">
             <div>
@@ -142,7 +299,7 @@ export function SettingsView({
             checked={settings.reducedMotion}
             onChange={(checked) => onChange({ reducedMotion: checked })}
             label="Reduce motion"
-            description="Stop breathing and blinking loops."
+            description="Stop breathing, blinking, and entrance animations."
           />
 
           <div className="settings-note">
@@ -179,10 +336,10 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.2.0</h2>
+            <h2>Tomo v0.3.0</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
-              Phase 1 turns the spike into a proper app shell.
+              Phase 1 adds a tray companion you can summon on your own terms.
             </p>
             <div className="about-panel__meta">
               <span>Original character</span>

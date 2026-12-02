@@ -2045,6 +2045,211 @@ select:focus-visible {
   }
 }
 
+/* ── Compact companion ─────────────────────────────────────────────── */
+
+.titlebar--compact {
+  height: 38px;
+  padding-left: 10px;
+}
+
+.titlebar--compact .titlebar__brand {
+  gap: 7px;
+}
+
+.titlebar--compact .titlebar__name {
+  font-size: 14px;
+}
+
+.titlebar--compact .titlebar__controls button {
+  width: 34px;
+  height: 38px;
+}
+
+.compact-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 2px 16px 16px;
+  overflow: hidden;
+}
+
+.compact-stage__aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(240, 122, 62, 0.2), transparent 58%),
+    radial-gradient(ellipse at 50% 100%, rgba(78, 201, 176, 0.1), transparent 60%);
+}
+
+.compact-stage__character {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  max-height: 240px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.compact-stage__character .tomo-character,
+.compact-stage__character .tomo-character__art {
+  width: 100%;
+  height: 100%;
+}
+
+.compact-stage__status {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.compact-stage__status strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+}
+
+.compact-stage__status small {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.compact-stage__wake {
+  position: relative;
+  z-index: 2;
+  justify-content: center;
+  width: 100%;
+  margin-top: 10px;
+  gap: 7px;
+}
+
+.app-shell.is-compact .toast {
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  padding: 10px 12px;
+  font-size: 10px;
+}
+
+/* ── Summon controls in settings ───────────────────────────────────── */
+
+.visibility-options {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.visibility-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  color: var(--cream);
+  text-align: left;
+  background: rgba(242, 232, 213, 0.025);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.visibility-option:hover {
+  background: rgba(242, 232, 213, 0.055);
+}
+
+.visibility-option.is-active {
+  background: rgba(78, 201, 176, 0.07);
+  border-color: rgba(78, 201, 176, 0.35);
+}
+
+.visibility-option__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 3px;
+  border: 1px solid var(--faint);
+  border-radius: 50%;
+}
+
+.visibility-option.is-active .visibility-option__dot {
+  background: var(--teal);
+  border-color: var(--teal);
+  box-shadow: 0 0 9px rgba(78, 201, 176, 0.55);
+}
+
+.hotkey-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hotkey-control kbd {
+  padding: 6px 8px;
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: rgba(216, 178, 106, 0.07);
+  border: 1px solid rgba(216, 178, 106, 0.22);
+  border-radius: 7px;
+}
+
+.button--small {
+  padding: 7px 10px;
+  font-size: 10px;
+}
+
+.settings-hint,
+.setting-error {
+  margin: -4px 0 0;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.settings-hint {
+  color: var(--muted);
+}
+
+.setting-error {
+  color: #ffb08c;
+}
+
+/* ── Summon entrance / hidden suspension ───────────────────────────── */
+
+@keyframes summon-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-shell.is-summoned {
+  animation: summon-in 460ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+
+.app-shell.is-window-hidden,
+.app-shell.is-window-hidden *,
+.app-shell.is-window-hidden *::before,
+.app-shell.is-window-hidden *::after {
+  animation-play-state: paused !important;
+}
+
 @media (max-width: 1180px) {
   .app-content {
     padding: 28px 28px 36px;
@@ -2155,7 +2360,10 @@ select:focus-visible {
   .tomo-character__art,
   .boar-eye__iris,
   .page,
-  .toast {
+  .toast,
+  .app-shell.is-summoned,
+  .compact-stage__character,
+  .compact-stage__wake {
     animation: none !important;
     transition: none !important;
   }

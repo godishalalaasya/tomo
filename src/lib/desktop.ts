@@ -1,0 +1,48 @@
+import { invoke } from "@tauri-apps/api/core";
+import type { VisibilityMode } from "../types";
+import { inTauri } from "./tauri";
+
+export const VISIBILITY_EVENT = "tomo://visibility";
+export const SUMMON_EVENT = "tomo://summon";
+export const COMPACT_EVENT = "tomo://compact";
+
+export async function applyLaunchVisibility(mode: VisibilityMode) {
+  if (!inTauri()) return;
+  await invoke("apply_launch_visibility", { mode });
+}
+
+export async function summonWindow(focus = true) {
+  if (!inTauri()) return;
+  await invoke("summon_window", { focus });
+}
+
+export async function hideWindow() {
+  if (!inTauri()) return;
+  await invoke("hide_window");
+}
+
+export async function setCompactWindow(compact: boolean) {
+  if (!inTauri()) return;
+  await invoke("set_compact_window", { compact });
+}
+
+export async function setSummonHotkey(hotkey: string) {
+  if (!inTauri()) return;
+  await invoke("set_summon_hotkey", { hotkey });
+}
+
+export async function setVisibilityMode(mode: VisibilityMode) {
+  if (!inTauri()) return;
+  await invoke("set_visibility_mode", { mode });
+}
+
+export async function quitTomo() {
+  if (!inTauri()) return;
+  await invoke("quit_tomo");
+}
+
+export function errorMessage(error: unknown) {
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+  return "Tomo could not finish that request.";
+}

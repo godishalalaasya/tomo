@@ -1,13 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { CompactView } from "./components/CompactView";
 import { Sidebar } from "./components/Sidebar";
 import { TitleBar } from "./components/TitleBar";
 import { WindowResize } from "./components/WindowResize";
+import {
+  applyLaunchVisibility,
+  COMPACT_EVENT,
+  errorMessage,
+  quitTomo,
+  setCompactWindow,
+  setSummonHotkey,
+  setVisibilityMode,
+  SUMMON_EVENT,
+  summonWindow,
+  VISIBILITY_EVENT,
+} from "./lib/desktop";
 import {
   formatLongDate,
   getGreeting,
   localDateKey,
   makeId,
 } from "./lib/format";
+import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
+import { inTauri } from "./lib/tauri";
 import { useFocusTimer } from "./lib/useFocusTimer";
 import { useIdleAnimation } from "./lib/useIdleAnimation";
 import { usePersistentState } from "./lib/usePersistentState";
@@ -23,7 +39,33 @@ const defaultSettings: Settings = {
   focusMinutes: 25,
   dailyGoal: 90,
   reducedMotion: false,
+  visibilityMode: "always",
+  summonHotkey: DEFAULT_SUMMON_HOTKEY,
 };
+
+function numberInRange(value: unknown, fallback: number, min: number, max: number) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function normalizeSettings(value: unknown): Settings {
+  const raw =
+    value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+
+  return {
+    focusMinutes: numberInRange(raw.focusMinutes, 25, 1, 180),
+    dailyGoal: numberInRange(raw.dailyGoal, 90, 30, 180),
+    reducedMotion: raw.reducedMotion === true,
+    visibilityMode:
+      raw.visibilityMode === "summon" || raw.visibilityMode === "scheduled"
+        ? raw.visibilityMode
+        : "always",
+    summonHotkey:
+      typeof raw.summonHotkey === "string" && raw.summonHotkey.trim()
+        ? raw.summonHotkey.trim()
+        : DEFAULT_SUMMON_HOTKEY,
+  };
+}
 
 const defaultTasks: Task[] = [
   {
@@ -51,6 +93,7 @@ function App() {
   const [settings, setSettings] = usePersistentState<Settings>(
     "tomo.settings.v2",
     defaultSettings,
+    normalizeSettings,
   );
   const [tasks, setTasks] = usePersistentState<Task[]>("tomo.tasks.v2", defaultTasks);
   const [sessions, setSessions] = usePersistentState<StudySession[]>(
@@ -60,9 +103,94 @@ function App() {
   const [intention, setIntention] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const [systemReducedMotion, setSystemReducedMotion] = useState(false);
+  const [windowVisible, setWindowVisible] = useState(() => !inTauri());
+  const [compact, setCompact] = useState(false);
+  const [entrance, setEntrance] = useState(false);
+
+  const entranceTimer = useRef<number | null>(null);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   const reduceMotion = settings.reducedMotion || systemReducedMotion;
-  const { breathing, blinking } = useIdleAnimation(!reduceMotion);
+  const { breathing, blinking } = useIdleAnimation(!reduceMotion && windowVisible);
+
+  const playEntrance = useCallback(() => {
+    if (reduceMotion) return;
+    setEntrance(false);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setEntrance(true));
+    });
+    if (entranceTimer.current !== null) {
+      window.clearTimeout(entranceTimer.current);
+    }
+    entranceTimer.current = window.setTimeout(() => setEntrance(false), 760);
+  }, [reduceMotion]);
+
+  const playEntranceRef = useRef(playEntrance);
+  playEntranceRef.current = playEntrance;
+
+  useEffect(() => {
+    return () => {
+      if (entranceTimer.current !== null) {
+        window.clearTimeout(entranceTimer.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!inTauri()) return;
+
+    let active = true;
+    const unlisteners: UnlistenFn[] = [];
+
+    void (async () => {
+      try {
+        unlisteners.push(
+          await listen<boolean>(VISIBILITY_EVENT, (event) =>
+            setWindowVisible(event.payload),
+          ),
+        );
+        unlisteners.push(
+          await listen(SUMMON_EVENT, () => playEntranceRef.current()),
+        );
+        unlisteners.push(
+          await listen<boolean>(COMPACT_EVENT, (event) =>
+            setCompact(event.payload),
+          ),
+        );
+
+        if (!active) return;
+
+        const initial = settingsRef.current;
+        await applyLaunchVisibility(initial.visibilityMode);
+        if (!active) return;
+
+        try {
+          await setSummonHotkey(initial.summonHotkey);
+        } catch (error) {
+          setToast(errorMessage(error));
+          if (initial.summonHotkey !== DEFAULT_SUMMON_HOTKEY) {
+            try {
+              await setSummonHotkey(DEFAULT_SUMMON_HOTKEY);
+              setSettings((current) => ({
+                ...current,
+                summonHotkey: DEFAULT_SUMMON_HOTKEY,
+              }));
+            } catch {
+              // Keep the app running even if Windows refuses every shortcut.
+            }
+          }
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    })();
+
+    return () => {
+      active = false;
+      unlisteners.forEach((unlisten) => unlisten());
+    };
+  }, [setSettings]);
 
   const addSession = useCallback(
     (minutes: number) => {
@@ -74,8 +202,14 @@ function App() {
       };
       setSessions((current) => [session, ...current]);
       setToast(`Victory logged · ${minutes} minutes. Tomo is bragging.`);
+
+      // A finished session is the Phase 1 "timer" appearance. It must never
+      // wake Tomo when the user chose "Only when I call him".
+      if (settings.visibilityMode !== "summon") {
+        void summonWindow(false).catch((error) => setToast(errorMessage(error)));
+      }
     },
-    [intention, setSessions],
+    [intention, setSessions, settings.visibilityMode],
   );
 
   const timer = useFocusTimer(settings.focusMinutes, addSession);
@@ -109,11 +243,45 @@ function App() {
 
   function updateSettings(patch: Partial<Settings>) {
     setSettings((current) => ({ ...current, ...patch }));
+    if (patch.visibilityMode) {
+      void setVisibilityMode(patch.visibilityMode).catch((error) =>
+        setToast(errorMessage(error)),
+      );
+    }
   }
 
   function updateFocusMinutes(minutes: number) {
     updateSettings({ focusMinutes: minutes });
     timer.setDurationMinutes(minutes);
+  }
+
+  async function updateHotkey(hotkey: string): Promise<string | null> {
+    try {
+      await setSummonHotkey(hotkey);
+      updateSettings({ summonHotkey: hotkey });
+      setToast(`Summon hotkey set to ${formatHotkey(hotkey)}.`);
+      return null;
+    } catch (error) {
+      return errorMessage(error);
+    }
+  }
+
+  async function wakeFromCompact() {
+    setCompact(false);
+    try {
+      await setCompactWindow(false);
+    } catch (error) {
+      setCompact(true);
+      setToast(errorMessage(error));
+    }
+  }
+
+  async function quit() {
+    try {
+      await quitTomo();
+    } catch (error) {
+      setToast(errorMessage(error));
+    }
   }
 
   function toggleTask(id: string) {
@@ -154,9 +322,11 @@ function App() {
     setTasks(defaultTasks.map((task) => ({ ...task })));
     setSessions([]);
     setSettings({ ...defaultSettings });
+    void setVisibilityMode("always").catch(() => undefined);
     setIntention("");
     timer.setDurationMinutes(defaultSettings.focusMinutes);
     timer.reset();
+    void setSummonHotkey(DEFAULT_SUMMON_HOTKEY).catch(() => undefined);
     setToast("Local data cleared.");
   }
 
@@ -166,63 +336,75 @@ function App() {
     breathing ? "is-breathing" : "",
     blinking ? "is-blinking" : "",
     timer.running ? "is-focusing" : "",
+    compact ? "is-compact" : "",
+    entrance ? "is-summoned" : "",
+    windowVisible ? "" : "is-window-hidden",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
     <div className={rootClass}>
-      <TitleBar />
-      <WindowResize />
-      <div className="app-body">
-        <Sidebar view={view} onNavigate={setView} timer={timer} />
-        <main className="app-content">
-          {view === "today" ? (
-            <TodayView
-              greeting={getGreeting()}
-              dateLabel={formatLongDate()}
-              timer={timer}
-              tasks={tasks}
-              sessions={sessions}
-              todayFocus={todayFocus}
-              dailyGoal={settings.dailyGoal}
-              onStartFocus={startFocus}
-              onNavigate={setView}
-              onToggleTask={toggleTask}
-              onAddTask={addTask}
-              onRemoveTask={removeTask}
-            />
-          ) : null}
+      <TitleBar compact={compact} onExpand={() => void wakeFromCompact()} />
 
-          {view === "focus" ? (
-            <FocusView
-              timer={timer}
-              intention={intention}
-              onIntentionChange={setIntention}
-              onFocusMinutesChange={updateFocusMinutes}
-              todaySessions={todaySessions}
-              onNavigate={setView}
-            />
-          ) : null}
+      {compact ? (
+        <CompactView timer={timer} onWake={() => void wakeFromCompact()} />
+      ) : (
+        <>
+          <WindowResize />
+          <div className="app-body">
+            <Sidebar view={view} onNavigate={setView} timer={timer} />
+            <main className="app-content">
+              {view === "today" ? (
+                <TodayView
+                  greeting={getGreeting()}
+                  dateLabel={formatLongDate()}
+                  timer={timer}
+                  tasks={tasks}
+                  sessions={sessions}
+                  todayFocus={todayFocus}
+                  dailyGoal={settings.dailyGoal}
+                  onStartFocus={startFocus}
+                  onNavigate={setView}
+                  onToggleTask={toggleTask}
+                  onAddTask={addTask}
+                  onRemoveTask={removeTask}
+                />
+              ) : null}
 
-          {view === "log" ? (
-            <LogView sessions={sessions} onNavigate={setView} />
-          ) : null}
+              {view === "focus" ? (
+                <FocusView
+                  timer={timer}
+                  intention={intention}
+                  onIntentionChange={setIntention}
+                  onFocusMinutesChange={updateFocusMinutes}
+                  todaySessions={todaySessions}
+                  onNavigate={setView}
+                />
+              ) : null}
 
-          {view === "progress" ? (
-            <ProgressView sessions={sessions} settings={settings} />
-          ) : null}
+              {view === "log" ? (
+                <LogView sessions={sessions} onNavigate={setView} />
+              ) : null}
 
-          {view === "settings" ? (
-            <SettingsView
-              settings={settings}
-              onChange={updateSettings}
-              onClearData={clearData}
-              onFocusMinutesChange={updateFocusMinutes}
-            />
-          ) : null}
-        </main>
-      </div>
+              {view === "progress" ? (
+                <ProgressView sessions={sessions} settings={settings} />
+              ) : null}
+
+              {view === "settings" ? (
+                <SettingsView
+                  settings={settings}
+                  onChange={updateSettings}
+                  onClearData={clearData}
+                  onFocusMinutesChange={updateFocusMinutes}
+                  onHotkeyChange={updateHotkey}
+                  onQuit={() => void quit()}
+                />
+              ) : null}
+            </main>
+          </div>
+        </>
+      )}
 
       {toast ? (
         <div className="toast" role="status">

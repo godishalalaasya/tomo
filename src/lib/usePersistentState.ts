@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 
-export function usePersistentState<T>(key: string, initialValue: T) {
+export function usePersistentState<T>(
+  key: string,
+  initialValue: T,
+  normalize?: (value: unknown) => T,
+) {
   const [value, setValue] = useState<T>(() => {
     try {
       const stored = window.localStorage.getItem(key);
-      return stored ? (JSON.parse(stored) as T) : initialValue;
+      const parsed = stored ? (JSON.parse(stored) as unknown) : initialValue;
+      return normalize ? normalize(parsed) : (parsed as T);
     } catch {
-      return initialValue;
+      return normalize ? normalize(initialValue) : initialValue;
     }
   });
 

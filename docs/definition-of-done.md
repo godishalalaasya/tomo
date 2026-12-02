@@ -98,7 +98,7 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 
 ## Phase-specific gates
 
-### Phase 1 — Character shell, app foundation, and summon control
+### Phase 1 — Character shell, app foundation, and summon control (complete in `v0.3.0`)
 
 - App shell with Today, Focus room, Study log, Progress, Settings.
 - Local tasks, sessions, daily goal, focus duration, and reduced motion.
@@ -112,9 +112,10 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   timer/reminder.
 - "Only when I call him" never self-shows; hiding to tray does not recreate
   WebView2.
-- v0.2.0 release notes and performance measurement (app foundation; summon
-  control may ship in a later Phase 1 build). Measured results are recorded in
+- Release notes and performance measurements recorded in
   [phase-1-report.md](./phase-1-report.md).
+- Final `v0.3.0` validation: 33/33 checks passed; visible 166.4 MB / 0.249% all
+  cores; hidden 147.1 MB / 0.226% all cores; same WebView2 PID across hide/show.
 
 ### Phase 2 — Stunts
 

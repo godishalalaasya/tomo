@@ -1,9 +1,16 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { setCompactWindow } from "../lib/desktop";
 import { inTauri } from "../lib/tauri";
 import { BoarMark } from "./BoarMark";
 import { Icon } from "./Icon";
 
-export function TitleBar() {
+export function TitleBar({
+  compact = false,
+  onExpand,
+}: {
+  compact?: boolean;
+  onExpand?: () => void;
+}) {
   async function minimize() {
     if (!inTauri()) return;
     try {
@@ -22,6 +29,15 @@ export function TitleBar() {
     }
   }
 
+  async function enterCompact() {
+    if (!inTauri()) return;
+    try {
+      await setCompactWindow(true);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   async function close() {
     if (!inTauri()) return;
     try {
@@ -29,6 +45,38 @@ export function TitleBar() {
     } catch (error) {
       console.error(error);
     }
+  }
+
+  if (compact) {
+    return (
+      <header className="titlebar titlebar--compact" data-tauri-drag-region>
+        <div className="titlebar__brand" data-tauri-drag-region>
+          <span className="titlebar__mark">
+            <BoarMark size={22} />
+          </span>
+          <span className="titlebar__name">Tomo</span>
+        </div>
+        <div className="titlebar__controls">
+          <button
+            type="button"
+            onClick={() => onExpand?.()}
+            aria-label="Wake Tomo to full window"
+            title="Wake Tomo"
+          >
+            <Icon name="expand" size={14} />
+          </button>
+          <button
+            type="button"
+            className="titlebar__close"
+            onClick={close}
+            aria-label="Hide Tomo to tray"
+            title="Hide to tray"
+          >
+            <Icon name="x" size={16} />
+          </button>
+        </div>
+      </header>
+    );
   }
 
   return (
@@ -53,7 +101,7 @@ export function TitleBar() {
           <span className="status-dot" />
           Local-first
         </span>
-        <span className="titlebar__version">v0.2.0</span>
+        <span className="titlebar__version">v0.3.0</span>
       </div>
 
       <div className="titlebar__controls">
@@ -65,9 +113,18 @@ export function TitleBar() {
         </button>
         <button
           type="button"
+          onClick={enterCompact}
+          aria-label="Compact mode"
+          title="Compact mode"
+        >
+          <Icon name="compact" size={14} />
+        </button>
+        <button
+          type="button"
           className="titlebar__close"
           onClick={close}
-          aria-label="Close Tomo"
+          aria-label="Hide Tomo to tray"
+          title="Hide to tray"
         >
           <Icon name="x" size={16} />
         </button>

@@ -1,13 +1,13 @@
 # Tomo
 
-Tomo is a private, local-first Windows study companion: an original little
-boar-masked warrior who hypes up deliberate practice without guilt, streaks,
-surveillance, or nagging.
+Tomo is a private, local-first Windows study companion: an original boar-masked
+warrior who hypes up deliberate practice without guilt, streaks, surveillance,
+or nagging.
 
-**Status: Phase 1 in progress — app foundation (`v0.2.0`).** The floating Phase 0
-popup is gone. Tomo is now a resizable desktop app with local tasks, a focus
-timer, a study log, progress, and settings. Summon control (hotkey, tray,
-visibility modes, compact wake) is the remaining Phase 1 work.
+**Status: Phase 1 complete (`v0.3.0`).** Tomo is a resizable desktop app with
+local tasks, a focus timer, a study log, progress, settings, and full summon
+control. He can be called by a global hotkey, a tray click, or a click on his
+compact form, and he never self-appears in "Only when I call him" mode.
 
 > Phase 0 is complete and unchanged. Its spike report and measurements remain in
 > [docs/phase-0-report.md](docs/phase-0-report.md).
@@ -33,12 +33,31 @@ visibility modes, compact wake) is the remaining Phase 1 work.
   boundary for future sprite-sheet or Rive art.
 - Custom app icon and a dark indigo / teal / ember Taisho-inspired theme.
 
+## Summon control
+
+- **Configurable hotkey:** press the recorder in Settings and type a new
+  combination. The default is `Alt+Shift+T`; conflicts fall back to the default.
+- **Tray icon:** left-click the tray icon, or use **Show Tomo** / **Compact mode**
+  from its menu. Closing the window hides it to the tray instead of quitting.
+- **Compact mode:** a small always-accessible character. Click or press
+  **Wake Tomo** to return to the full window.
+- **Three visibility modes:**
+  - **Always visible** — normal app window behavior.
+  - **Only when I call him** — stays in the tray until the hotkey, tray click, or
+    an explicit in-app action. He never self-appears.
+  - **Hidden until a timer/reminder** — stays out of the way until a focus
+    session finishes, or until you call him.
+- **Close to tray, quit explicitly:** the titlebar close button hides Tomo; the
+  tray menu and Settings expose **Quit Tomo**.
+- **No WebView2 churn:** showing, hiding, and compacting reuse the same WebView2
+  process tree. Idle animation suspends while hidden.
+
 ## Planned next
 
-- **Summon control (Phase 1):** configurable summon hotkey with entrance
-  animation, tray click to show, click-to-wake compact mode, and three visibility
-  modes: Always visible, Only when I call him, and Hidden until a
-  timer/reminder. In "Only when I call him" mode Tomo never appears on his own.
+- **Stunts and personality (Phase 2):** 3–5 short event-driven animations
+  (front flip, boar charge, shadow-boxing, victory pose, stretch/yawn, drag
+  tumble), a frequency setting, and suppression during focus, fullscreen, quiet
+  hours, DND, hidden/minimized, and reduced motion.
 - **Editable study path (Phase 3):** create, rename, reorder, split, and delete
   subjects, topics, and milestones at any time. Status changes only from
   explicit user actions. AI may suggest changes, but each one needs approval and
@@ -53,8 +72,9 @@ visibility modes, compact wake) is the remaining Phase 1 work.
 
 ## The character
 
-Tomo is an **original** small boar-masked warrior: cream boar mask, indigo
-haori, teal eyes, and ember facial marks. He is inspired by the energy of
+Tomo is an **original** small boar-masked warrior: a fluffy grey boar head with a
+thick neck ruff, large blue-green eyes, a broad pink snout, upward ivory tusks,
+an open battle-face, and a woven indigo haori. He is inspired by the energy of
 Taisho-era demon-hunter fantasy, but no official Demon Slayer artwork, logo,
 sprite, voice line, or voice clone is used or downloaded.
 
@@ -78,7 +98,7 @@ never the user. He does not mention missed goals unless asked, never uses streak
 debt, and never nags. His hype is on a notification budget and respects quiet
 hours.
 
-## Growth, summon, Pomodoro, stunts, and voice
+## Growth, Pomodoro, stunts, and voice
 
 - **Study path:** subjects, topics, and milestones stay user-owned and editable;
   AI suggestions are never applied without per-change approval. Ranks and
@@ -96,17 +116,16 @@ hours.
   default, TTS mute toggle, Windows speech by default, cloud voice only as
   explicit opt-in, and no real-voice cloning.
 
-These are planned after the current app foundation. See the
-[roadmap](docs/roadmap.md) and [Definition of Done](docs/definition-of-done.md)
-for sequencing and release gates.
+These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
+[Definition of Done](docs/definition-of-done.md).
 
 ## Roadmap
 
 | Phase | Focus | Status |
 |---|---|---|
 | 0 | Desktop shell spike | Complete, frozen |
-| 1 | Character shell, app foundation, and summon control | In progress (`v0.2.0` foundation; summon control pending) |
-| 2 | Stunts and personality | Planned |
+| 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
+| 2 | Stunts and personality | Next |
 | 3 | Editable study path, ranks, and growth | Planned |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
 | 5 | Voice | Planned |
@@ -146,18 +165,18 @@ packaging is planned for the hardening phase.
 
 Target: Intel Core i3-1005G1 (2C/4T), 8 GB RAM, 150% display scaling.
 
-Phase 0 measured ~121 MB private working set and ~6.97% of all cores while
-visible with periodic animation, dropping to ~0.06% when paused. The Phase 1
-`v0.2.0` release measured **166.8 MB private working set** over 60 seconds
-(169.8 MB over 30 seconds), **0.81% of all cores** visible idle (0.56–1.85%
-across samples, all under the 2% gate), and **0.18%** with reduced motion.
-WebView2 accounts for about 162 MB of the private working set. These are
-visible-window numbers; the hidden ≤0.5% gate will be verified when tray/summon
-hiding lands. See the [Phase 1 report](docs/phase-1-report.md).
+Phase 1 `v0.2.0` measured **166.8 MB private working set** and **0.81% of all
+cores** visible idle over 60 seconds. The final `v0.3.0` summon build measured
+**166.4 MB private working set** and **0.249% of all cores** visible idle, then
+**147.1 MB** and **0.226%** with the window hidden to the tray. Both hidden
+budgets pass: ≤0.5% CPU and ≤200 MB private working set, with no WebView2
+process recreation across hide/show. WebView2 remains the memory floor. See the
+[Phase 1 report](docs/phase-1-report.md).
 
 Performance rules for later phases:
 
-- No continuous animation loops; idle animation is periodic.
+- No continuous animation loops; idle animation is periodic and suspends while
+  hidden.
 - Summon hotkey and tray are event-driven; hiding to tray must not recreate
   WebView2, and hidden idle CPU stays under 0.5% of all cores.
 - Scheduled appearances use wake timers, not per-second polling.
@@ -190,9 +209,12 @@ Performance rules for later phases:
 
 - **[v0.1.0-phase0](https://github.com/godishalalaasya/tomo/releases/tag/v0.1.0-phase0)** — Phase 0 desktop shell spike.
 - **[v0.2.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.2.0)** — Phase 1 app foundation: native app shell, original character,
-  focus timer, tasks, study log, progress, settings, and custom titlebar. Summon
-  control is the remaining Phase 1 work. See the
+  focus timer, tasks, study log, progress, settings, and custom titlebar. See the
   [release notes](docs/release-notes-v0.2.0.md).
+- **[v0.3.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.3.0)** — Phase 1 summon control: configurable hotkey, tray icon and menu,
+  close-to-tray, compact click-to-wake, three visibility modes, entrance
+  animation, and the original boar-mask character. See the
+  [release notes](docs/release-notes-v0.3.0.md).
 
 ## Project layout
 
@@ -200,17 +222,19 @@ Performance rules for later phases:
 src/
   character/          AnimationAdapter contract and docs
   components/         Character, titlebar, navigation, timer, tasks, icons
-  lib/                Formatting, persistence, timer, idle animation
+  lib/                Formatting, persistence, timer, idle animation, hotkey
   views/              Today, Focus, Study log, Progress, Settings
-src-tauri/            Rust/Tauri backend, window config, icons
+src-tauri/            Rust/Tauri backend, window config, tray, hotkey, icons
 docs/
   phase-0-report.md   Frozen Phase 0 spike report
-  phase-1-report.md   App foundation validation and measurements
+  phase-1-report.md   App foundation + summon validation and measurements
   release-notes-v0.2.0.md
+  release-notes-v0.3.0.md
   roadmap.md          Phases, theme, personality, RAM/CPU impact
   definition-of-done.md
 scripts/icon.html     Source for the original app icon
 scripts/measure-app.ps1
 scripts/validate-window.ps1
 scripts/validate-drag-resize.ps1
+scripts/validate-summon.ps1
 ```
