@@ -362,7 +362,8 @@ try {
     Invoke-Control -Element (Wait-Control -NameContains "Save preset" -TypeName "Button" -Seconds 8)
     Wait-Control -NameContains "CI 1 minute" -Seconds 8 | Out-Null
     Wait-Control -NameContains "1 / 1 / 1" -Seconds 8 | Out-Null
-    Invoke-Control -Element (Wait-Control -NameContains "Use" -TypeName "Button" -Seconds 8)
+    # Saving a new preset while no phase is active also selects it: the row
+    # name and the "Active preset" value both read "CI 1 minute".
     Wait-ExactControlCount -Name "CI 1 minute" -Minimum 2 -Seconds 8 | Out-Null
     "PASS custom preset saved and selected"
 
