@@ -301,8 +301,9 @@ Performance rules for later phases:
 - **v0.6.0 (release candidate)** — Phase 4 rhythm and awareness: custom Pomodoro
   presets, explicit session confirmation, topic-linked sessions, scheduled
   appearances with quiet queueing, opt-in activity awareness, and opt-in break
-  cues. The Windows walkthrough, target measurements, and Git tag are pending.
-  See the [release notes](docs/release-notes-v0.6.0.md).
+  cues. The `v0.6.0` tag is in place; the Windows walkthrough, target
+  measurements, and release artifact checksum are pending. See the
+  [release notes](docs/release-notes-v0.6.0.md).
 
 ## Project layout
 
