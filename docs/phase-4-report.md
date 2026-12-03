@@ -3,10 +3,11 @@
 **Date:** 3 December 2026
 
 **Status:** Phase 4 is **implemented** in `v0.6.0`. The policy suites, the
-production TypeScript build, and a Windows-target Rust compile check pass. The
-Windows runtime walkthrough, hidden-to-tray timing checks, and incremental
-RAM/CPU measurement still need to run on the target i3-1005G1 / 8 GB machine. No
-Phase 4 performance numbers are claimed yet.
+production TypeScript build, the Windows-target Rust compile check, and a
+cross-compiled Windows x64 release candidate all pass. The release candidate
+has not been run on Windows; the runtime walkthrough, hidden-to-tray timing
+checks, and incremental RAM/CPU measurement still need the target i3-1005G1 /
+8 GB machine. No Phase 4 performance numbers are claimed yet.
 
 ## Summary
 
@@ -142,6 +143,7 @@ never presses Start.
 | Scheduled appearances | `npm run test:schedule` | **27/27 passed** |
 | TypeScript + production frontend | `npm run build` | **Pass** |
 | Windows-target Rust compile | `cargo check --target x86_64-pc-windows-msvc` | **Pass** (compile check only, not a Windows run) |
+| Windows release candidate | `npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle` | **Pass** (PE32+ GUI x64; not launched on Windows) |
 
 The Phase 4 suites cover:
 
@@ -177,13 +179,24 @@ The Phase 4 suites cover:
 | No network calls | Pass; no network code added |
 | Measured incremental RAM/CPU | **Pending on the target machine** |
 
+## Release candidate artifact
+
+- `tomo.exe` (Windows x64, portable, unsigned, **5,038,592 bytes**)
+- SHA-256: `EA56528EF8E140443B84C7B686DB9CA738F3C5AE5B00634AF43CC040BD6F57E1`
+- PE32+ GUI executable, x86-64, built with the release profile and
+  `--no-bundle`.
+- Cross-compiled on Linux with `cargo-xwin`; this is not yet a target-machine
+  run. A native Windows rebuild is expected for the final published hash.
+
 ## Pending target-machine checklist
 
 Run these on the target Windows machine before marking Phase 4 complete:
 
-1. Build `v0.6.0` and launch with existing `v0.5.0` data. Confirm tasks,
-   sessions, path, ranks, looks, and settings still load. Confirm the new
-   defaults appear without a fake session or schedule.
+1. Launch the cross-compiled `tomo.exe` (5,038,592 bytes, SHA-256
+   `EA56528EF8E140443B84C7B686DB9CA738F3C5AE5B00634AF43CC040BD6F57E1`) with
+   existing `v0.5.0` data. Confirm tasks, sessions, path, ranks, looks, and
+   settings still load. Confirm the new defaults appear without a fake session
+   or schedule. If the artifact is rebuilt natively, record the new hash here.
 2. Leave awareness off and confirm no `system_awareness` calls occur. Enable it,
    confirm the presence and Windows-quiet readouts update at the documented
    interval, then disable it and confirm OS quiet-mode and idle suppression stop

@@ -298,8 +298,9 @@ sessions link to path topics and are logged only after confirmation; break
 sound/bubble is optional; no session ever starts without a user action; no
 network calls unless a cloud provider is explicitly enabled.
 
-Status: all policy suites, the production build, and a Windows-target Rust
-compile check pass. The Windows runtime walkthrough, restart/persistence check,
+Status: all policy suites, the production build, the Windows-target Rust compile
+check, and a cross-compiled Windows x64 release candidate pass. The candidate
+has not been run on Windows. The runtime walkthrough, restart/persistence check,
 hidden-to-tray schedule and timer checks, and incremental RAM/CPU measurement
 remain pending in the [Phase 4 report](./phase-4-report.md). No Phase 4
 performance numbers are claimed yet.

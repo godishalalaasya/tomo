@@ -183,13 +183,13 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Pure model tests: 9 awareness, 27 Pomodoro, and 27 schedule checks
   (`npm run test:awareness`, `npm run test:pomodoro`, `npm run test:schedule`);
   production build passes.
-- **Pending target-machine gates:** Windows release build and awareness on/off
-  plus OS quiet-mode walkthrough; schedule create/edit/delete and restart
-  persistence; hidden-to-tray schedule and timer behavior; break cue checks;
-  measured incremental RAM/CPU. The Windows-target `cargo check` already passes;
-  it is a compile check, not a runtime test. See the
-  [Phase 4 report](./phase-4-report.md); no performance numbers are claimed
-  until they run.
+- **Pending target-machine gates:** run the cross-compiled Windows x64 candidate
+  and check awareness on/off plus OS quiet mode; schedule create/edit/delete and
+  restart persistence; hidden-to-tray schedule and timer behavior; break cue
+  checks; measured incremental RAM/CPU. The Windows-target `cargo check` and
+  cross-compiled release candidate build already pass; neither is a Windows
+  runtime test. See the [Phase 4 report](./phase-4-report.md); no performance
+  numbers are claimed until they run.
 
 ### Phase 5 — Voice
 

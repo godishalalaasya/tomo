@@ -1,8 +1,9 @@
 # Tomo v0.6.0 — Activity Awareness, Schedules, and Custom Pomodoro
 
-**Status:** Release candidate. Phase 4 is implemented and the code checks pass;
-the Windows target-machine walkthrough, measurement, and final artifact hash are
-recorded when the release is cut.
+**Status:** Release candidate. Phase 4 is implemented, all policy suites and the
+production build pass, and a Windows x64 candidate executable is built. The
+Windows target-machine walkthrough, hidden-to-tray checks, and RAM/CPU
+measurement are still pending.
 
 Tomo now keeps a rhythm you define. Build a Pomodoro that fits your day, link a
 session to a path topic, and let a scheduled appearance offer a prompt or preset
@@ -51,10 +52,11 @@ when you are away or Windows is quiet, so he stays quiet too.
 - 27/27 Pomodoro model checks pass (`npm run test:pomodoro`).
 - 27/27 scheduled-appearance checks pass (`npm run test:schedule`).
 - TypeScript and production frontend build pass (`npm run check`).
-- A Windows-target `cargo check --target x86_64-pc-windows-msvc` passes. This
-  compiles the native command but is not a Windows runtime test.
-- The Windows release build, awareness and hidden-to-tray walkthrough, and
-  memory/CPU measurement still need the target machine. See the
+- A Windows x64 release candidate was cross-compiled with
+  `cargo-xwin`. It is a PE32+ GUI executable and its checksum is recorded below.
+- The artifact has not been launched on Windows. The awareness and
+  hidden-to-tray walkthrough, schedule persistence, break cues, and memory/CPU
+  measurement still need the target machine. See the
   [Phase 4 report](phase-4-report.md) for the full checklist.
 
 ## Upgrade notes
@@ -84,12 +86,29 @@ when you are away or Windows is quiet, so he stays quiet too.
 - The release is an unsigned portable executable; installer packaging and
   signing are Phase 6 work.
 
+## Artifact
+
+- `tomo.exe` (Windows x64, portable, unsigned, **5,038,592 bytes**)
+- SHA-256: `EA56528EF8E140443B84C7B686DB9CA738F3C5AE5B00634AF43CC040BD6F57E1`
+- Built from the `v0.6.0` sources with the release profile and no bundle. This
+  candidate was cross-compiled on Linux; rebuild natively on Windows for the
+  final artifact and record that hash after the target checklist passes.
+
 ## Build
+
+On Windows:
 
 ```powershell
 npm install
 npm run check
 npm run tauri build -- --no-bundle
+```
+
+On Linux with clang, lld, and `cargo-xwin` installed:
+
+```bash
+npm run check
+npm run tauri build -- --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle
 ```
 
 See the [Phase 4 report](phase-4-report.md) and the [roadmap](roadmap.md) for

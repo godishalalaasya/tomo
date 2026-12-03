@@ -4,7 +4,7 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 4 implemented (`v0.6.0`); Windows target validation pending.**
+**Status: Phase 4 implemented (`v0.6.0`); Windows candidate built, target validation pending.**
 Tomo is a resizable desktop app with local tasks, a custom Pomodoro, scheduled
 appearances, opt-in activity awareness, a study log, an editable study path,
 ranks and unlockable looks, progress, settings, full summon control, and five
@@ -301,9 +301,10 @@ Performance rules for later phases:
 - **v0.6.0 (release candidate)** — Phase 4 rhythm and awareness: custom Pomodoro
   presets, explicit session confirmation, topic-linked sessions, scheduled
   appearances with quiet queueing, opt-in activity awareness, and opt-in break
-  cues. The `v0.6.0` tag is in place; the Windows walkthrough, target
-  measurements, and release artifact checksum are pending. See the
-  [release notes](docs/release-notes-v0.6.0.md).
+  cues. The `v0.6.0` tag and a cross-compiled Windows x64 candidate
+  (`tomo.exe`, 5,038,592 bytes) are in place; the Windows walkthrough and target
+  measurements are pending. See the
+  [release notes](docs/release-notes-v0.6.0.md) for the artifact hash.
 
 ## Project layout
 
