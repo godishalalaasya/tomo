@@ -183,13 +183,18 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Pure model tests: 9 awareness, 27 Pomodoro, and 27 schedule checks
   (`npm run test:awareness`, `npm run test:pomodoro`, `npm run test:schedule`);
   production build passes.
-- **Pending target-machine gates:** run the cross-compiled Windows x64 candidate
-  and check awareness on/off plus OS quiet mode; schedule create/edit/delete and
-  restart persistence; hidden-to-tray schedule and timer behavior; break cue
-  checks; measured incremental RAM/CPU. The Windows-target `cargo check` and
-  cross-compiled release candidate build already pass; neither is a Windows
-  runtime test. See the [Phase 4 report](./phase-4-report.md); no performance
-  numbers are claimed until they run.
+- **Validated on native Windows:** the native Windows x64 build passed the core
+  Phase 4 flow (window/tray controls, awareness opt-in, preset save/select,
+  schedule create/restart-persistence/edit/toggle/delete, no-penalty focus
+  controls, hidden-to-tray completion confirmation, explicit log/cancel) and
+  sampled visible and hidden idle footprints. See the
+  [Phase 4 report](./phase-4-report.md).
+- **Pending target-machine gates:** run the i3-1005G1 / 8 GB candidate and check
+  migration from `v0.5.0` data; awareness on/off plus OS quiet mode; schedule
+  delivery in every visibility mode; catch-up boundaries; break cue checks;
+  topic-linked logging UI; and measured incremental RAM/CPU. The native Windows
+  runner is not the target machine, so no Phase 4 target performance numbers are
+  claimed yet.
 
 ### Phase 5 — Voice
 

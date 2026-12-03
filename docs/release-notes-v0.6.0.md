@@ -1,9 +1,11 @@
 # Tomo v0.6.0 — Activity Awareness, Schedules, and Custom Pomodoro
 
 **Status:** Release candidate. Phase 4 is implemented, all policy suites and the
-production build pass, and a Windows x64 candidate executable is built. The
-Windows target-machine walkthrough, hidden-to-tray checks, and RAM/CPU
-measurement are still pending.
+production build pass, and a Windows x64 candidate executable is built. The core
+Phase 4 flow now passes on a native Windows runner, including window/tray
+controls, hidden-to-tray timer confirmation, and visible/hidden footprint
+sampling. The i3-1005G1 / 8 GB target-machine checks and target performance
+measurements are still pending.
 
 Tomo now keeps a rhythm you define. Build a Pomodoro that fits your day, link a
 session to a path topic, and let a scheduled appearance offer a prompt or preset
@@ -52,12 +54,18 @@ when you are away or Windows is quiet, so he stays quiet too.
 - 27/27 Pomodoro model checks pass (`npm run test:pomodoro`).
 - 27/27 scheduled-appearance checks pass (`npm run test:schedule`).
 - TypeScript and production frontend build pass (`npm run check`).
-- A Windows x64 release candidate was cross-compiled with
-  `cargo-xwin`. It is a PE32+ GUI executable and its checksum is recorded below.
-- The artifact has not been launched on Windows. The awareness and
-  hidden-to-tray walkthrough, schedule persistence, break cues, and memory/CPU
-  measurement still need the target machine. See the
-  [Phase 4 report](phase-4-report.md) for the full checklist.
+- A Windows x64 release candidate was cross-compiled with `cargo-xwin`, and the
+  same sources build natively on the Windows validation runner. The native
+  artifact is a PE32+ GUI executable and its checksum is recorded below.
+- The native Windows run passed window/tray controls, awareness opt-in, custom
+  preset save/select, schedule create/restart-persistence/edit/toggle/delete,
+  no-penalty focus controls, hidden-to-tray completion confirmation, and the
+  explicit log/cancel paths. It also sampled visible and hidden idle
+  footprints. See the [Phase 4 report](phase-4-report.md) for the check list and
+  numbers.
+- The i3-1005G1 / 8 GB target-machine walkthrough, OS quiet-mode behavior,
+  schedule delivery in every visibility mode, break cues, and target
+  performance measurements still need to run on that machine.
 
 ## Upgrade notes
 
@@ -73,7 +81,9 @@ when you are away or Windows is quiet, so he stays quiet too.
 
 ## Known limitations
 
-- Windows target validation for Phases 2, 3, and 4 is still pending.
+- Windows target validation for Phases 2, 3, and 4 on the i3-1005G1 / 8 GB
+  machine is still pending. Phase 4's core flow has passed on a native Windows
+  CI runner, which is not the target machine.
 - Scheduled appearances use one wake timer and a 15-minute catch-up window.
   The target check must confirm how Windows throttles a hidden WebView2 window;
   if a wake is late, it is still delivered once inside the window and dropped

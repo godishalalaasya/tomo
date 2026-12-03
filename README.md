@@ -4,7 +4,7 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 4 implemented (`v0.6.0`); Windows candidate built, target validation pending.**
+**Status: Phase 4 implemented (`v0.6.0`); core flow validated on native Windows, target-machine checks pending.**
 Tomo is a resizable desktop app with local tasks, a custom Pomodoro, scheduled
 appearances, opt-in activity awareness, a study log, an editable study path,
 ranks and unlockable looks, progress, settings, full summon control, and five
@@ -89,13 +89,15 @@ mode.
 
 ## Planned next
 
-- **Target-machine validation (Phases 2–4):** run the Windows restart,
-  suppression, persistence, and peak-animation checks listed in the
-  [Phase 2 report](docs/phase-2-report.md), the path/rank checks in the
-  [Phase 3 report](docs/phase-3-report.md), and the awareness, schedule,
-  Pomodoro, and hidden-window checks in the
-  [Phase 4 report](docs/phase-4-report.md). The code and policy tests are done;
-  the performance gates are not claimed yet.
+- **Target-machine validation (Phases 2–4):** the Phase 4 core flow now passes
+  end to end on a native Windows runner, including window/tray controls,
+  awareness opt-in, presets, schedules, hidden-to-tray timer confirmation, and
+  visible/hidden footprints. Still run the restart, suppression, persistence,
+  and peak-animation checks listed in the [Phase 2 report](docs/phase-2-report.md),
+  the path/rank checks in the [Phase 3 report](docs/phase-3-report.md), and the
+  remaining migration, OS quiet-mode, schedule-visibility, break-cue, and i3
+  checks in the [Phase 4 report](docs/phase-4-report.md). Target performance
+  gates are not claimed yet.
 - **Voice (Phase 5):** push-to-talk only with a visible microphone indicator, a
   TTS mute toggle, Windows speech by default, and cloud voice only as an
   explicit opt-in with a clear data-sent notice.
@@ -238,10 +240,11 @@ persistence and target checks that still need to run on Windows.
 Phase 4 `v0.6.0` adds one wake timeout for the next scheduled appearance, an
 8-second native presence poll only while awareness is opted in, and a 1-second
 Pomodoro interval only while a phase is running. The Pomodoro catches up from
-wall-clock time after a hidden window is throttled. Expected overhead is under
-2 MB with no measurable idle cost when awareness is off; the
-[Phase 4 report](docs/phase-4-report.md) lists the target checks and claims no
-numbers yet.
+wall-clock time after a hidden window is throttled. A native Windows CI runner
+measured visible and hidden idle states; those results are recorded in the
+[Phase 4 report](docs/phase-4-report.md) and are **not** i3-1005G1 / 8 GB target
+measurements. Expected target overhead remains under 2 MB with no measurable idle
+cost when awareness is off; the target checks are still pending.
 
 Performance rules for later phases:
 

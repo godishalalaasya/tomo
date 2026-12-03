@@ -2,12 +2,14 @@
 
 **Date:** 3 December 2026
 
-**Status:** Phase 4 is **implemented** in `v0.6.0`. The policy suites, the
-production TypeScript build, the Windows-target Rust compile check, and a
-cross-compiled Windows x64 release candidate all pass. The release candidate
-has not been run on Windows; the runtime walkthrough, hidden-to-tray timing
-checks, and incremental RAM/CPU measurement still need the target i3-1005G1 /
-8 GB machine. No Phase 4 performance numbers are claimed yet.
+**Status:** Phase 4 is **implemented** in `v0.6.0`. The policy suites, production
+TypeScript build, Windows-target Rust compile check, native Windows release
+build, and the core Phase 4 runtime flow all pass. A native Windows runner also
+measured the visible and hidden process tree. The remaining target-machine
+checklist items — migration from `v0.5.0` data, OS quiet-mode suppression,
+schedule delivery in every visibility mode, catch-up boundaries, break cues,
+topic-linked logging, and the i3-1005G1 / 8 GB measurement — still need the
+target machine. No claim is made for the i3 hardware yet.
 
 ## Summary
 
@@ -143,7 +145,8 @@ never presses Start.
 | Scheduled appearances | `npm run test:schedule` | **27/27 passed** |
 | TypeScript + production frontend | `npm run build` | **Pass** |
 | Windows-target Rust compile | `cargo check --target x86_64-pc-windows-msvc` | **Pass** (compile check only, not a Windows run) |
-| Windows release candidate | `npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle` | **Pass** (PE32+ GUI x64; not launched on Windows) |
+| Cross-compiled Windows candidate | `npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle` | **Pass** (PE32+ GUI x64; build check, not launched) |
+| Native Windows build and runtime | Windows validation workflow | **Pass** (native x64 build, window/tray, Phase 4 flow, visible/hidden sampling) |
 
 The Phase 4 suites cover:
 
@@ -158,6 +161,43 @@ The Phase 4 suites cover:
   fullscreen, quiet hours, DND, system idle, budget, action payloads, queue
   persistence, and calm queue copy.
 
+## Native Windows runtime validation
+
+The core Phase 4 flow was exercised end to end on a native Windows runner by the
+[Windows validation workflow](https://github.com/godishalalaasya/tomo/actions/workflows/windows-validation.yml).
+The job used Windows Server 2025, 4 vCPUs, 16 GB RAM, and the system WebView2
+runtime, built the application natively, and reported
+`PHASE4 WINDOWS VALIDATION PASSED` after 29 PASS checkpoints.
+
+| Check | Result |
+|---|---|
+| Policy suites and production frontend build (`npm run check`) | Pass |
+| Native Windows Rust unit tests | Pass |
+| Native Windows release build | Pass |
+| Window launch, minimize/restore, maximize/restore, tray hide | Pass |
+| Awareness opt-in, native Windows readout, clean disable | Pass |
+| Custom preset save and selection | Pass |
+| Schedule create, restart persistence, edit, disable/enable, delete | Pass |
+| Extend, pause, resume, and end early leave the study log empty | Pass |
+| Hidden-to-tray timer completion asks for confirmation | Pass |
+| Cancel completion logs nothing; explicit confirmation logs the session | Pass |
+| Visible idle footprint | **77.2 MB** private working set, **0.03%** of all cores |
+| Hidden footprint | **75.7 MB** private working set, **0.08%** of all cores |
+
+The visible sample is from
+[run 47153978151](https://github.com/godishalalaasya/tomo/actions/runs/47153978151);
+the hidden sample is from the earlier end-to-end
+[run 47130520564](https://github.com/godishalalaasya/tomo/actions/runs/47130520564).
+Both are within the ≤200 MB and ≤0.5% hidden-CPU guardrails.
+
+A native Windows CI build produced `tomo.exe` (Windows x64, portable, unsigned,
+**5,039,616 bytes**), SHA-256
+`0793F11F346DF893D3806EB8320EBF20D7620628C3C5EB5B30916991BEA9E5F0`.
+
+This is a real Windows run, but it is not the i3-1005G1 / 8 GB target named in
+the Definition of Done. The target-hardware performance pass and the remaining
+checklist items below are still open.
+
 ## Exit criteria status
 
 | Criterion | Status |
@@ -166,37 +206,46 @@ The Phase 4 suites cover:
 | Disabling awareness removes all effects | Pass in policy tests and state wiring |
 | Awareness reads only presence/quiet signals | Pass by native command surface |
 | No progress awards from awareness | Pass by design; awareness has no path writer |
-| Schedules create, edit, enable, delete | Pass in model; UI walkthrough pending |
-| Schedules obey visibility, focus, fullscreen, quiet hours, DND, budget | Pass in 27 policy checks |
+| Schedules create, edit, enable, delete | Pass in model and native Windows run (create, restart persistence, edit, toggle, delete) |
+| Schedules obey visibility, focus, fullscreen, quiet hours, DND, budget | Pass in 27 policy checks; schedule-delivery walkthrough in each visibility mode still pending |
 | Skipped appearances do not replay as a pile | Pass: 15-minute catch-up, one queue note |
-| Editable focus/break/rounds and saved presets | Pass in model and UI wiring |
+| Editable focus/break/rounds and saved presets | Pass in model; native Windows run saved and selected a preset |
 | Classic 25/5 ships as default | Pass |
-| Pause/extend/skip/end early have no penalty | Pass in model tests |
+| Pause/extend/skip/end early have no penalty | Pass in model; native Windows run confirmed pause, resume, extend, and end early leave the log empty |
 | Auto-start is explicit and off by default | Pass |
-| Topic-linked sessions log only after confirmation | Pass in model; UI walkthrough pending |
+| Topic-linked sessions log only after confirmation | Pass in model; native Windows run confirmed canceling logs nothing and explicit confirmation logs; topic-link UI check still pending |
 | Break sound/bubble opt-in and suppressed | Implemented; target audio/visual check pending |
 | No session starts without a user action | Pass; schedules only offer presets |
 | No network calls | Pass; no network code added |
-| Measured incremental RAM/CPU | **Pending on the target machine** |
+| Window, tray hide, and hidden-to-tray timer confirmation | Pass on native Windows runner |
+| Measured incremental RAM/CPU | Native runner: visible **77.2 MB / 0.03%**, hidden **75.7 MB / 0.08%**; i3 target measurement pending |
 
-## Release candidate artifact
+## Release candidate artifacts
+
+Native Windows CI build:
+
+- `tomo.exe` (Windows x64, portable, unsigned, **5,039,616 bytes**)
+- SHA-256: `0793F11F346DF893D3806EB8320EBF20D7620628C3C5EB5B30916991BEA9E5F0`
+- Built natively on the Windows validation runner with the release profile and
+  `--no-bundle`.
+
+Cross-compiled Linux candidate:
 
 - `tomo.exe` (Windows x64, portable, unsigned, **5,038,592 bytes**)
 - SHA-256: `EA56528EF8E140443B84C7B686DB9CA738F3C5AE5B00634AF43CC040BD6F57E1`
 - PE32+ GUI executable, x86-64, built with the release profile and
-  `--no-bundle`.
-- Cross-compiled on Linux with `cargo-xwin`; this is not yet a target-machine
-  run. A native Windows rebuild is expected for the final published hash.
+  `--no-bundle`, cross-compiled on Linux with `cargo-xwin`.
+- Kept as a build reproducibility check, not as the final published artifact.
 
 ## Pending target-machine checklist
 
 Run these on the target Windows machine before marking Phase 4 complete:
 
-1. Launch the cross-compiled `tomo.exe` (5,038,592 bytes, SHA-256
-   `EA56528EF8E140443B84C7B686DB9CA738F3C5AE5B00634AF43CC040BD6F57E1`) with
+1. Launch the native Windows `tomo.exe` (5,039,616 bytes, SHA-256
+   `0793F11F346DF893D3806EB8320EBF20D7620628C3C5EB5B30916991BEA9E5F0`) with
    existing `v0.5.0` data. Confirm tasks, sessions, path, ranks, looks, and
    settings still load. Confirm the new defaults appear without a fake session
-   or schedule. If the artifact is rebuilt natively, record the new hash here.
+   or schedule. If the final release artifact changes, record its new hash here.
 2. Leave awareness off and confirm no `system_awareness` calls occur. Enable it,
    confirm the presence and Windows-quiet readouts update at the documented
    interval, then disable it and confirm OS quiet-mode and idle suppression stop

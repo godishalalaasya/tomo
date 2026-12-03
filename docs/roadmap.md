@@ -65,7 +65,7 @@ a wall of KPI cards.
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
-| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
+| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); native Windows core flow passes, target validation pending |
 | 5 | Voice | Planned |
 | 6 | Hardening and release | Planned |
 
@@ -299,11 +299,15 @@ sound/bubble is optional; no session ever starts without a user action; no
 network calls unless a cloud provider is explicitly enabled.
 
 Status: all policy suites, the production build, the Windows-target Rust compile
-check, and a cross-compiled Windows x64 release candidate pass. The candidate
-has not been run on Windows. The runtime walkthrough, restart/persistence check,
-hidden-to-tray schedule and timer checks, and incremental RAM/CPU measurement
-remain pending in the [Phase 4 report](./phase-4-report.md). No Phase 4
-performance numbers are claimed yet.
+check, and both cross-compiled and native Windows x64 builds pass. A native
+Windows runner completed the core Phase 4 flow: window/tray controls, awareness
+opt-in, preset save/select, schedule create/restart-persistence/edit/toggle/
+delete, no-penalty focus controls, hidden-to-tray completion confirmation, and
+explicit log/cancel, plus visible and hidden footprint sampling. The i3-1005G1 /
+8 GB target-machine migration, OS quiet-mode, schedule-in-every-visibility-mode,
+break-cue, and performance checks remain pending in the
+[Phase 4 report](./phase-4-report.md). No Phase 4 target performance numbers are
+claimed yet.
 
 ### Phase 5 — Voice
 
@@ -363,10 +367,12 @@ set; the target measurement and persistence walkthrough remain pending in the
 Phase 4 `v0.6.0` adds one wake timeout for the next scheduled appearance, an
 8-second native presence poll only while awareness is opted in, and a 1-second
 Pomodoro interval only while a phase is running. The Pomodoro advances by real
-elapsed seconds after hidden-window throttling. Expected impact is under 2 MB
-private working set and no measurable idle CPU when awareness is off and no
-timer is running. The target checks and measurement remain pending in the
-[Phase 4 report](./phase-4-report.md).
+elapsed seconds after hidden-window throttling. A native Windows CI runner
+sampled both idle states; its numbers are recorded in the
+[Phase 4 report](./phase-4-report.md) and are **not** i3-1005G1 / 8 GB target
+measurements. Expected overhead on the target remains under 2 MB private working
+set with no measurable idle CPU when awareness is off and no timer is running.
+The target checks and measurement remain pending.
 
 | Area | Expected impact | Guardrail |
 |---|---|---|
