@@ -1,30 +1,66 @@
 import type { StudySession, TimerApi, View } from "../types";
 import { formatMinutes, formatSessionTime } from "../lib/format";
+import { presetById, presetSummary, type FocusTopic, type PomodoroPreset } from "../pomodoro/model";
 import { AnimationAdapter } from "../character/AnimationAdapter";
 import { FocusTimer } from "../components/FocusTimer";
 import { Icon } from "../components/Icon";
-
-const durations = [25, 45, 60];
 
 export function FocusView({
   timer,
   intention,
   onIntentionChange,
-  onFocusMinutesChange,
+  focusTopics,
+  focusTopicId,
+  onFocusTopicChange,
+  presets,
+  activePresetId,
+  onSelectPreset,
   todaySessions,
   onNavigate,
 }: {
   timer: TimerApi;
   intention: string;
   onIntentionChange: (value: string) => void;
-  onFocusMinutesChange: (minutes: number) => void;
+  focusTopics: FocusTopic[];
+  focusTopicId: string | null;
+  onFocusTopicChange: (topicId: string | null) => void;
+  presets: PomodoroPreset[];
+  activePresetId: string;
+  onSelectPreset: (presetId: string) => void;
   todaySessions: StudySession[];
   onNavigate: (view: View) => void;
 }) {
-  const paused =
-    !timer.running &&
-    timer.remainingSeconds > 0 &&
-    timer.remainingSeconds < timer.durationMinutes * 60;
+  const activePreset = presetById(presets, activePresetId);
+  const completion = timer.completion;
+  const isBreak = timer.phase !== "focus";
+  const sessionLocked = timer.running || timer.paused || Boolean(completion);
+
+  const topicsBySubject = new Map<string, FocusTopic[]>();
+  focusTopics.forEach((topic) => {
+    const group = topicsBySubject.get(topic.subjectTitle) ?? [];
+    group.push(topic);
+    topicsBySubject.set(topic.subjectTitle, group);
+  });
+
+  const stageMood = completion
+    ? "thinking"
+    : timer.running
+      ? isBreak
+        ? "sleepy"
+        : "encouraging"
+      : timer.paused
+        ? "thinking"
+        : "idle";
+
+  const quote = completion
+    ? "That's the session. You decide what counts."
+    : isBreak
+      ? "Stretch, breathe, brag a little. The next round can wait."
+      : timer.running
+        ? "That's it! Keep swinging. I'm not blinking."
+        : timer.paused
+          ? "Catch your breath. The session isn't going anywhere."
+          : "Point me at the hard part. I'll headbutt it first.";
 
   return (
     <div className="page page--focus">
@@ -53,34 +89,46 @@ export function FocusView({
           <div className="focus-stage__top">
             <span className="eyebrow">COMPANION</span>
             <span
-              className={`live-pill ${timer.running ? "is-live" : paused ? "is-paused" : ""}`}
+              className={`live-pill ${
+                timer.running ? "is-live" : timer.paused ? "is-paused" : ""
+              }`}
             >
-              {timer.running ? "WATCHING" : paused ? "PAUSED" : "READY"}
+              {completion
+                ? "WAITING"
+                : timer.running
+                  ? isBreak
+                    ? "BREAK"
+                    : "WATCHING"
+                  : timer.paused
+                    ? "PAUSED"
+                    : "READY"}
             </span>
           </div>
           <AnimationAdapter
             className="focus-stage__character"
-            mood={timer.running ? "encouraging" : paused ? "thinking" : "idle"}
+            mood={stageMood}
           />
           <div className="focus-stage__quote">
             <span>“</span>
-            {timer.running
-              ? "That’s it! Keep swinging. I’m not blinking."
-              : paused
-                ? "Catch your breath. The session isn’t going anywhere."
-                : "Point me at the hard part. I’ll headbutt it first."}
+            {quote}
           </div>
         </section>
 
         <section className="panel focus-console">
           <div className="focus-console__header">
-            <span className="eyebrow">SESSION</span>
+            <span className="eyebrow">
+              {isBreak ? "BREAK" : `ROUND ${timer.round}`}
+            </span>
             <h2>
-              {timer.running
-                ? "Stay with it."
-                : paused
-                  ? "Take a breath."
-                  : "Pick your target."}
+              {completion
+                ? "You decide what counts."
+                : timer.running
+                  ? isBreak
+                    ? "Recover loud."
+                    : "Stay with it."
+                  : timer.paused
+                    ? "Take a breath."
+                    : "Pick your target."}
             </h2>
           </div>
 
@@ -91,30 +139,70 @@ export function FocusView({
               onChange={(event) => onIntentionChange(event.target.value)}
               placeholder="e.g. finish the Python list exercises"
               maxLength={120}
+              disabled={sessionLocked}
             />
+          </label>
+
+          <label className="intention-field">
+            <span>Link a path topic · optional</span>
+            <select
+              className="intention-field__select"
+              value={focusTopicId ?? ""}
+              onChange={(event) =>
+                onFocusTopicChange(event.target.value || null)
+              }
+              disabled={sessionLocked}
+            >
+              <option value="">No topic linked</option>
+              {Array.from(topicsBySubject.entries()).map(
+                ([subjectTitle, topics]) => (
+                  <optgroup key={subjectTitle} label={subjectTitle}>
+                    {topics.map((topic) => (
+                      <option key={topic.id} value={topic.id}>
+                        {topic.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                ),
+              )}
+            </select>
           </label>
 
           <FocusTimer timer={timer} />
 
-          <div className="focus-console__meta">
-            <span>Session length</span>
-            <div className="segmented">
-              {durations.map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  className={timer.durationMinutes === minutes ? "is-active" : ""}
-                  onClick={() => onFocusMinutesChange(minutes)}
-                >
-                  {minutes}m
-                </button>
-              ))}
+          <div className="focus-console__meta focus-console__meta--preset">
+            <div>
+              <span>Preset</span>
+              <small>{presetSummary(activePreset)}</small>
+            </div>
+            <div className="focus-console__preset-actions">
+              <select
+                className="focus-preset-select"
+                value={activePreset.id}
+                onChange={(event) => onSelectPreset(event.target.value)}
+                disabled={sessionLocked}
+                aria-label="Pomodoro preset"
+              >
+                {presets.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => onNavigate("settings")}
+              >
+                Edit
+              </button>
             </div>
           </div>
 
           <p className="focus-console__hint">
             <Icon name="info" size={15} />
-            The timer runs locally. Nothing is uploaded.
+            The timer runs locally. Nothing is saved until you confirm the
+            session.
           </p>
         </section>
       </div>
@@ -126,7 +214,12 @@ export function FocusView({
             <h2>Loud wins</h2>
           </div>
           <span className="count-badge">
-            {formatMinutes(todaySessions.reduce((total, session) => total + session.minutes, 0))}
+            {formatMinutes(
+              todaySessions.reduce(
+                (total, session) => total + session.minutes,
+                0,
+              ),
+            )}
           </span>
         </div>
         {todaySessions.length === 0 ? (
@@ -142,6 +235,9 @@ export function FocusView({
                 <div>
                   <strong>{session.label || "Focus session"}</strong>
                   <small>
+                    {session.subjectTitle
+                      ? `${session.subjectTitle} · `
+                      : ""}
                     {formatSessionTime(session.date)} · {session.minutes} min
                   </small>
                 </div>

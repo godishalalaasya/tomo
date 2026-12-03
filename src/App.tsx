@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { CompactView } from "./components/CompactView";
+import {
+  ScheduleNotice,
+  type AppearanceNoticeState,
+} from "./components/ScheduleNotice";
 import { Sidebar } from "./components/Sidebar";
 import { StuntOverlay } from "./components/StuntOverlay";
 import { TitleBar } from "./components/TitleBar";
@@ -24,13 +28,18 @@ import {
   makeId,
 } from "./lib/format";
 import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
+import { playBreakChime } from "./lib/sound";
 import { inTauri } from "./lib/tauri";
-import { useFocusTimer } from "./lib/useFocusTimer";
+import { useActivityAwareness } from "./lib/useActivityAwareness";
 import { useIdleAnimation } from "./lib/useIdleAnimation";
 import { useLongIdle } from "./lib/useLongIdle";
 import { usePersistentState } from "./lib/usePersistentState";
 import { useStuntBudget } from "./lib/useStuntBudget";
 import { useWindowDragRelease } from "./lib/useWindowDragRelease";
+import {
+  effectiveDoNotDisturb,
+  isAwarenessIdle,
+} from "./awareness/policy";
 import * as pathModel from "./path/model";
 import type {
   Growth,
@@ -39,11 +48,36 @@ import type {
   StudyPath,
 } from "./path/model";
 import {
+  DEFAULT_PRESETS,
+  CLASSIC_PRESET_ID,
+  deletePreset,
+  normalizePresets,
+  presetById,
+  savePreset,
+  type CompletedFocus,
+  type FocusTopic,
+  type PomodoroPreset,
+} from "./pomodoro/model";
+import { usePomodoro } from "./pomodoro/usePomodoro";
+import {
+  createSchedule,
+  deleteSchedule,
+  markScheduleFired as markFiredInState,
+  normalizeQueuedAppearance,
+  normalizeSchedules,
+  updateSchedule,
+  type AppearanceSchedule,
+  type QueuedAppearance,
+  type ScheduleDecision,
+} from "./schedule/model";
+import { useScheduledAppearances } from "./schedule/useScheduledAppearances";
+import {
   DEFAULT_QUIET_HOURS_END,
   DEFAULT_QUIET_HOURS_START,
   DEFAULT_STUNT_BUDGET,
   DEFAULT_STUNT_FREQUENCY,
   idleDelayMs,
+  isWithinQuietHours,
 } from "./stunts/policy";
 import { useStuntDirector } from "./stunts/useStuntDirector";
 import type { Settings, StudySession, Task, View } from "./types";
@@ -51,6 +85,8 @@ import { FocusView } from "./views/FocusView";
 import { LogView } from "./views/LogView";
 import { PathView } from "./views/PathView";
 import { ProgressView } from "./views/ProgressView";
+import type { ScheduleDraft } from "./views/ScheduleView";
+import { ScheduleView } from "./views/ScheduleView";
 import { SettingsView } from "./views/SettingsView";
 import { TodayView } from "./views/TodayView";
 import "./App.css";
@@ -62,7 +98,6 @@ type PathUndoEntry = {
 };
 
 const defaultSettings: Settings = {
-  focusMinutes: 25,
   dailyGoal: 90,
   reducedMotion: false,
   visibilityMode: "always",
@@ -73,6 +108,10 @@ const defaultSettings: Settings = {
   quietHoursStart: DEFAULT_QUIET_HOURS_START,
   quietHoursEnd: DEFAULT_QUIET_HOURS_END,
   doNotDisturb: false,
+  activityAwareness: false,
+  pomodoroAutoStart: false,
+  breakSound: false,
+  breakBubble: false,
 };
 
 function numberInRange(value: unknown, fallback: number, min: number, max: number) {
@@ -93,7 +132,6 @@ function normalizeSettings(value: unknown): Settings {
   const stuntFrequency = raw.stuntFrequency;
 
   return {
-    focusMinutes: numberInRange(raw.focusMinutes, 25, 1, 180),
     dailyGoal: numberInRange(raw.dailyGoal, 90, 30, 180),
     reducedMotion: raw.reducedMotion === true,
     visibilityMode:
@@ -124,6 +162,10 @@ function normalizeSettings(value: unknown): Settings {
     ),
     quietHoursEnd: timeValue(raw.quietHoursEnd, DEFAULT_QUIET_HOURS_END),
     doNotDisturb: raw.doNotDisturb === true,
+    activityAwareness: raw.activityAwareness === true,
+    pomodoroAutoStart: raw.pomodoroAutoStart === true,
+    breakSound: raw.breakSound === true,
+    breakBubble: raw.breakBubble === true,
   };
 }
 
@@ -170,6 +212,32 @@ function App() {
     pathModel.DEFAULT_GROWTH,
     pathModel.normalizeGrowth,
   );
+  const [presets, setPresets] = usePersistentState<PomodoroPreset[]>(
+    "tomo.presets.v1",
+    DEFAULT_PRESETS,
+    normalizePresets,
+  );
+  const [activePresetId, setActivePresetId] = usePersistentState<string>(
+    "tomo.active-preset.v1",
+    CLASSIC_PRESET_ID,
+    (value) =>
+      typeof value === "string" && value.trim() ? value.trim() : CLASSIC_PRESET_ID,
+  );
+  const [schedules, setSchedules] = usePersistentState<AppearanceSchedule[]>(
+    "tomo.schedules.v1",
+    [],
+    normalizeSchedules,
+  );
+  const activePreset = presetById(presets, activePresetId);
+  const [focusTopicId, setFocusTopicId] = useState<string | null>(null);
+  const [queuedAppearance, setQueuedAppearance] =
+    usePersistentState<QueuedAppearance | null>(
+      "tomo.schedule-queue.v1",
+      null,
+      normalizeQueuedAppearance,
+    );
+  const [appearanceNotice, setAppearanceNotice] =
+    useState<AppearanceNoticeState>(null);
   const [suggestions, setSuggestions] = useState<PathSuggestion[]>([]);
   const [undoStack, setUndoStack] = useState<PathUndoEntry[]>([]);
   const [intention, setIntention] = useState("");
@@ -178,6 +246,14 @@ function App() {
   const [windowVisible, setWindowVisible] = useState(() => !inTauri());
   const [compact, setCompact] = useState(false);
   const [entrance, setEntrance] = useState(false);
+
+  const awareness = useActivityAwareness(settings.activityAwareness);
+  const systemIdle = isAwarenessIdle(settings.activityAwareness, awareness);
+  const effectiveDnd = effectiveDoNotDisturb(
+    settings.doNotDisturb,
+    settings.activityAwareness,
+    awareness,
+  );
 
   const entranceTimer = useRef<number | null>(null);
   const sessionStuntTimer = useRef<number | null>(null);
@@ -270,18 +346,47 @@ function App() {
     };
   }, [setSettings]);
 
+  const focusTopics = useMemo<FocusTopic[]>(
+    () =>
+      studyPath.subjects.flatMap((subject) =>
+        subject.topics.map((topic) => ({
+          id: topic.id,
+          title: topic.title,
+          subjectTitle: subject.title,
+        })),
+      ),
+    [studyPath],
+  );
+  const selectedFocusTopic =
+    focusTopics.find((topic) => topic.id === focusTopicId) ?? null;
+  const focusMeta = useMemo(
+    () => ({
+      label:
+        intention.trim() ||
+        selectedFocusTopic?.title ||
+        "Focus session",
+      topic: selectedFocusTopic,
+    }),
+    [intention, selectedFocusTopic],
+  );
+
   const addSession = useCallback(
-    (minutes: number) => {
+    (completed: CompletedFocus) => {
       const session: StudySession = {
         id: makeId("session"),
-        date: new Date().toISOString(),
-        minutes,
-        label: intention.trim() || "Focus session",
+        date: completed.completedAt,
+        minutes: completed.minutes,
+        label: completed.label,
+        topicId: completed.topicId,
+        topicTitle: completed.topicTitle,
+        subjectTitle: completed.subjectTitle,
       };
       setSessions((current) => [session, ...current]);
-      setToast(`Victory logged · ${minutes} minutes. Tomo is bragging.`);
+      setToast(
+        `Session logged · ${completed.minutes} minutes. Tomo is bragging.`,
+      );
 
-      // A finished session is the Phase 1 "timer" appearance. It must never
+      // A confirmed session is the Phase 1 "timer" appearance. It must never
       // wake Tomo when the user chose "Only when I call him".
       const playVictory = () => {
         void directorRef.current?.play("session");
@@ -308,20 +413,74 @@ function App() {
         scheduleVictory();
       }
     },
-    [intention, setSessions, settings.visibilityMode],
+    [setSessions, settings.visibilityMode],
   );
 
-  const timer = useFocusTimer(settings.focusMinutes, addSession);
-  const timerPaused =
-    !timer.running &&
-    timer.remainingSeconds > 0 &&
-    timer.remainingSeconds < timer.durationMinutes * 60;
-  const focusActive = timer.running || timerPaused;
+  const breakCueAllowed = useCallback(() => {
+    const now = new Date();
+    const quiet = isWithinQuietHours(
+      now,
+      settings.quietHoursEnabled,
+      settings.quietHoursStart,
+      settings.quietHoursEnd,
+    );
+    if (quiet) return false;
+    return !effectiveDoNotDisturb(
+      settings.doNotDisturb,
+      settings.activityAwareness,
+      awareness,
+    );
+  }, [
+    awareness,
+    settings.activityAwareness,
+    settings.doNotDisturb,
+    settings.quietHoursEnabled,
+    settings.quietHoursEnd,
+    settings.quietHoursStart,
+  ]);
+
+  const handleBreakStart = useCallback(
+    (phase: "short-break" | "long-break") => {
+      if (!breakCueAllowed()) return;
+      if (settings.breakSound) playBreakChime();
+      if (settings.breakBubble) {
+        setToast(
+          phase === "long-break"
+            ? "Long break ready. Fifteen minutes, no guilt."
+            : "Short break ready. Five minutes, nothing to prove.",
+        );
+      }
+    },
+    [breakCueAllowed, settings.breakBubble, settings.breakSound],
+  );
+
+  const timer = usePomodoro({
+    preset: activePreset,
+    autoStart: settings.pomodoroAutoStart,
+    focusMeta,
+    onLogSession: addSession,
+    onBreakStart: handleBreakStart,
+  });
+  const focusActive =
+    timer.running || timer.paused || Boolean(timer.completion);
+  // Direct session celebrations may play once the focus phase is confirmed and
+  // the break begins; scheduled appearances still stay quiet for the whole
+  // Pomodoro loop, and breaks never unlock idle interruptions.
+  const focusPhaseActive =
+    timer.phase === "focus" &&
+    (timer.running || timer.paused || Boolean(timer.completion));
+
+  // OS-level DND and presence only reach the director while the user has opted
+  // into awareness. When awareness is off this is exactly the manual setting.
+  const stuntSettings = useMemo(
+    () => ({ ...settings, doNotDisturb: effectiveDnd }),
+    [settings, effectiveDnd],
+  );
 
   const director = useStuntDirector({
-    settings,
-    focusActive,
-    windowVisible,
+    settings: stuntSettings,
+    focusActive: focusPhaseActive,
+    windowVisible: windowVisible && !systemIdle,
     compact,
     reduceMotion,
     budgetSpent: budget.spent,
@@ -331,6 +490,64 @@ function App() {
   useEffect(() => {
     directorRef.current = director;
   }, [director]);
+
+  useEffect(() => {
+    if (presets.some((preset) => preset.id === activePresetId)) return;
+    setActivePresetId(presets[0]?.id ?? CLASSIC_PRESET_ID);
+  }, [activePresetId, presets, setActivePresetId]);
+
+  const recordScheduleFired = useCallback(
+    (scheduleId: string, key: string) => {
+      setSchedules((current) => markFiredInState(current, scheduleId, key));
+    },
+    [setSchedules],
+  );
+
+  const handleScheduleFire = useCallback(
+    (schedule: AppearanceSchedule, decision: ScheduleDecision) => {
+      if (decision.type === "skip") return;
+
+      // Scheduled notes and quiet indicators share the same proactive budget
+      // as long-idle stunts. A skip never spends it.
+      budget.spend();
+
+      if (decision.type === "queue") {
+        setQueuedAppearance((current) => ({
+          schedule,
+          reason: decision.reason,
+          queuedAt: new Date().toISOString(),
+          count: (current?.count ?? 0) + 1,
+        }));
+        return;
+      }
+
+      if (
+        schedule.action === "pomodoro" &&
+        schedule.presetId &&
+        presets.some((preset) => preset.id === schedule.presetId)
+      ) {
+        setActivePresetId(schedule.presetId);
+      }
+      setAppearanceNotice({ schedule, decision });
+      if (decision.showWindow) {
+        void summonWindow(false)
+          .then(() => playEntranceRef.current())
+          .catch((error) => setToast(errorMessage(error)));
+      }
+    },
+    [budget, presets, setActivePresetId],
+  );
+
+  useScheduledAppearances({
+    schedules,
+    settings,
+    windowVisible,
+    compact,
+    focusActive,
+    notificationSpent: budget.spent,
+    onFire: handleScheduleFire,
+    onMarkFired: recordScheduleFired,
+  });
 
   useWindowDragRelease(
     windowVisible && !compact && settings.stuntFrequency !== "off",
@@ -343,6 +560,8 @@ function App() {
     windowVisible &&
       !compact &&
       !focusActive &&
+      !systemIdle &&
+      !effectiveDnd &&
       settings.stuntFrequency !== "off" &&
       budget.spent < settings.stuntBudget,
     idleDelayMs(settings.stuntFrequency),
@@ -695,9 +914,121 @@ function App() {
     }
   }
 
-  function updateFocusMinutes(minutes: number) {
-    updateSettings({ focusMinutes: minutes });
-    timer.setDurationMinutes(minutes);
+  function selectPreset(presetId: string) {
+    if (!presets.some((preset) => preset.id === presetId)) return;
+    if (timer.running || timer.paused || timer.completion) {
+      setToast("Finish or end this phase before switching presets.");
+      return;
+    }
+    setActivePresetId(presetId);
+  }
+
+  function savePomodoroPreset(preset: PomodoroPreset) {
+    setPresets((current) => savePreset(current, preset));
+    if (!timer.running && !timer.paused && !timer.completion) {
+      setActivePresetId(preset.id);
+      setToast("Preset saved. Classic 25/5 stays available.");
+    } else {
+      setToast("Preset saved. The active session keeps its current lengths.");
+    }
+  }
+
+  function removePomodoroPreset(presetId: string) {
+    if (
+      presetId === activePreset.id &&
+      (timer.running || timer.paused || timer.completion)
+    ) {
+      setToast("Finish or end this session before deleting its preset.");
+      return;
+    }
+    const next = deletePreset(presets, presetId);
+    setPresets(next);
+    if (!next.some((preset) => preset.id === activePresetId)) {
+      setActivePresetId(next[0]?.id ?? CLASSIC_PRESET_ID);
+    }
+    setToast("Preset deleted. Your study log is untouched.");
+  }
+
+  function saveAppearance(draft: ScheduleDraft) {
+    if (draft.id) {
+      setSchedules((current) =>
+        updateSchedule(current, draft.id!, {
+          title: draft.title,
+          message: draft.message,
+          time: draft.time,
+          days: draft.days,
+          action: draft.action,
+          presetId: draft.presetId,
+          enabled: draft.enabled,
+        }),
+      );
+      setToast("Appearance updated. It still waits for your call.");
+      return;
+    }
+    setSchedules((current) => [
+      ...current,
+      createSchedule({
+        title: draft.title,
+        message: draft.message,
+        time: draft.time,
+        days: draft.days,
+        action: draft.action,
+        presetId: draft.presetId,
+        enabled: draft.enabled,
+      }),
+    ]);
+    setToast("Appearance scheduled. Tomo will wait quietly.");
+  }
+
+  function toggleAppearance(scheduleId: string, enabled: boolean) {
+    setSchedules((current) =>
+      updateSchedule(current, scheduleId, { enabled }),
+    );
+    setToast(enabled ? "Appearance enabled." : "Appearance paused.");
+  }
+
+  function removeAppearance(scheduleId: string) {
+    setSchedules((current) => deleteSchedule(current, scheduleId));
+    setToast("Appearance deleted.");
+  }
+
+  function openQueuedAppearance() {
+    const queued = queuedAppearance;
+    if (!queued) return;
+    setQueuedAppearance(null);
+    setAppearanceNotice({
+      schedule: queued.schedule,
+      decision: {
+        type: "deliver",
+        showWindow: false,
+        action: queued.schedule.action,
+        presetId: queued.schedule.presetId,
+      },
+    });
+  }
+
+  function dismissQueuedAppearance() {
+    setQueuedAppearance(null);
+    setToast("Quiet note dismissed. Nothing was lost.");
+  }
+
+  function openAppearanceFocus() {
+    const notice = appearanceNotice;
+    if (!notice) return;
+    if (
+      notice.schedule.action === "pomodoro" &&
+      notice.schedule.presetId &&
+      presets.some((preset) => preset.id === notice.schedule.presetId)
+    ) {
+      setActivePresetId(notice.schedule.presetId);
+    }
+    setAppearanceNotice(null);
+    setView("focus");
+    setToast("Preset ready. Press Start when you choose.");
+  }
+
+  function dismissAppearanceNotice() {
+    setAppearanceNotice(null);
   }
 
   async function updateHotkey(hotkey: string): Promise<string | null> {
@@ -762,12 +1093,12 @@ function App() {
 
   function startFocus() {
     setView("focus");
-    if (!timer.running) timer.start();
+    if (!timer.running && !timer.completion) timer.start();
   }
 
   function clearData() {
     const confirmed = window.confirm(
-      "Clear all local tasks, sessions, study path, ranks, looks, and preferences? This cannot be undone.",
+      "Clear all local tasks, sessions, study path, ranks, looks, presets, schedules, and preferences? This cannot be undone.",
     );
     if (!confirmed) return;
     setTasks(defaultTasks.map((task) => ({ ...task })));
@@ -777,9 +1108,14 @@ function App() {
     setGrowth({ ...pathModel.DEFAULT_GROWTH });
     setSuggestions([]);
     setUndoStack([]);
+    setPresets(DEFAULT_PRESETS.map((preset) => ({ ...preset })));
+    setActivePresetId(CLASSIC_PRESET_ID);
+    setSchedules([]);
+    setQueuedAppearance(null);
+    setAppearanceNotice(null);
+    setFocusTopicId(null);
     void setVisibilityMode("always").catch(() => undefined);
     setIntention("");
-    timer.setDurationMinutes(defaultSettings.focusMinutes);
     timer.reset();
     void setSummonHotkey(DEFAULT_SUMMON_HOTKEY).catch(() => undefined);
     if (sessionStuntTimer.current !== null) {
@@ -818,7 +1154,12 @@ function App() {
         <>
           <WindowResize />
           <div className="app-body">
-            <Sidebar view={view} onNavigate={setView} timer={timer} />
+            <Sidebar
+              view={view}
+              onNavigate={setView}
+              timer={timer}
+              queuedAppearances={queuedAppearance?.count ?? 0}
+            />
             <main className="app-content">
               {view === "today" ? (
                 <TodayView
@@ -843,8 +1184,29 @@ function App() {
                   timer={timer}
                   intention={intention}
                   onIntentionChange={setIntention}
-                  onFocusMinutesChange={updateFocusMinutes}
+                  focusTopics={focusTopics}
+                  focusTopicId={focusTopicId}
+                  onFocusTopicChange={setFocusTopicId}
+                  presets={presets}
+                  activePresetId={activePreset.id}
+                  onSelectPreset={selectPreset}
                   todaySessions={todaySessions}
+                  onNavigate={setView}
+                />
+              ) : null}
+
+              {view === "schedule" ? (
+                <ScheduleView
+                  schedules={schedules}
+                  presets={presets}
+                  queuedAppearance={queuedAppearance}
+                  budgetSpent={budget.spent}
+                  budget={settings.stuntBudget}
+                  onSave={saveAppearance}
+                  onDelete={removeAppearance}
+                  onToggle={toggleAppearance}
+                  onDismissQueued={dismissQueuedAppearance}
+                  onOpenQueued={openQueuedAppearance}
                   onNavigate={setView}
                 />
               ) : null}
@@ -899,10 +1261,15 @@ function App() {
                 <SettingsView
                   settings={settings}
                   budgetSpent={budget.spent}
+                  presets={presets}
+                  activePresetId={activePreset.id}
+                  activitySnapshot={awareness}
                   onChange={updateSettings}
                   onClearData={clearData}
-                  onFocusMinutesChange={updateFocusMinutes}
                   onHotkeyChange={updateHotkey}
+                  onSelectPreset={selectPreset}
+                  onSavePreset={savePomodoroPreset}
+                  onDeletePreset={removePomodoroPreset}
                   onPreviewStunt={director.preview}
                   onQuit={() => void quit()}
                 />
@@ -913,6 +1280,19 @@ function App() {
       )}
 
       <StuntOverlay stunt={director.current} />
+
+      {appearanceNotice ? (
+        <ScheduleNotice
+          notice={appearanceNotice}
+          presetName={
+            appearanceNotice.schedule.presetId
+              ? presetById(presets, appearanceNotice.schedule.presetId).name
+              : null
+          }
+          onDismiss={dismissAppearanceNotice}
+          onOpenFocus={openAppearanceFocus}
+        />
+      ) : null}
 
       {toast ? (
         <div className="toast" role="status">

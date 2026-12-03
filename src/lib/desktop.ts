@@ -1,4 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
+import {
+  EMPTY_ACTIVITY_SNAPSHOT,
+  normalizeActivitySnapshot,
+  type ActivitySnapshot,
+} from "../awareness/policy";
 import type { VisibilityMode } from "../types";
 import { inTauri } from "./tauri";
 
@@ -52,6 +57,22 @@ export async function foregroundIsFullscreen() {
     return await invoke<boolean>("foreground_is_fullscreen");
   } catch {
     return false;
+  }
+}
+
+/**
+ * Only used after the user opts into activity awareness. The native shell
+ * returns seconds since the last input and whether Windows is in a quiet or
+ * presentation state. Outside Tauri the safe "active, not disturbed" state is
+ * returned and nothing is polled.
+ */
+export async function readSystemAwareness(): Promise<ActivitySnapshot> {
+  if (!inTauri()) return { ...EMPTY_ACTIVITY_SNAPSHOT };
+  try {
+    const value = await invoke<[number, boolean]>("system_awareness");
+    return normalizeActivitySnapshot(value);
+  } catch {
+    return { ...EMPTY_ACTIVITY_SNAPSHOT };
   }
 }
 

@@ -62,10 +62,7 @@ export function TodayView({
 }) {
   const tasksDone = tasks.filter((task) => task.done).length;
   const dailyProgress = Math.min(100, Math.round((todayFocus / dailyGoal) * 100));
-  const timerPaused =
-    !timer.running &&
-    timer.remainingSeconds > 0 &&
-    timer.remainingSeconds < timer.durationMinutes * 60;
+  const timerPaused = timer.paused;
   const domainCounts = pathSubjects.slice(0, 6).map((subject) => ({
     domain: subject.title,
     accent: subject.accent,

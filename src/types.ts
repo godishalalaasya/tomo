@@ -1,8 +1,10 @@
+import type { CompletedFocus, PomodoroPhase } from "./pomodoro/model";
 import type { StuntFrequency } from "./stunts/types";
 
 export type View =
   | "today"
   | "focus"
+  | "schedule"
   | "path"
   | "log"
   | "progress"
@@ -20,12 +22,14 @@ export type StudySession = {
   date: string;
   minutes: number;
   label: string;
+  topicId?: string | null;
+  topicTitle?: string | null;
+  subjectTitle?: string | null;
 };
 
 export type VisibilityMode = "always" | "summon" | "scheduled";
 
 export type Settings = {
-  focusMinutes: number;
   dailyGoal: number;
   reducedMotion: boolean;
   visibilityMode: VisibilityMode;
@@ -36,15 +40,31 @@ export type Settings = {
   quietHoursStart: string;
   quietHoursEnd: string;
   doNotDisturb: boolean;
+  activityAwareness: boolean;
+  pomodoroAutoStart: boolean;
+  breakSound: boolean;
+  breakBubble: boolean;
 };
 
 export type TimerApi = {
+  presetId: string;
+  presetName: string;
+  phase: PomodoroPhase;
+  phaseLabel: string;
+  round: number;
+  roundsBeforeLongBreak: number;
   durationMinutes: number;
   remainingSeconds: number;
   running: boolean;
+  paused: boolean;
   progress: number;
+  completion: CompletedFocus | null;
   start: () => void;
   pause: () => void;
   reset: () => void;
-  setDurationMinutes: (minutes: number) => void;
+  extend: () => void;
+  skipBreak: () => void;
+  endEarly: () => void;
+  confirmCompletion: () => void;
+  cancelCompletion: () => void;
 };

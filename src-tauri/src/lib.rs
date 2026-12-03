@@ -272,6 +272,62 @@ fn foreground_is_fullscreen() -> bool {
     }
 }
 
+/// The only activity-awareness signal the native shell exposes: seconds since
+/// the last keyboard/mouse input and whether Windows is in a quiet state (busy,
+/// presentation, fullscreen D3D, or quiet hours). It never reads keys, content,
+/// window titles, or screen pixels. Called at most every eight seconds, and only
+/// after the user opts in. Non-Windows builds return the safe active state.
+#[tauri::command]
+fn system_awareness() -> (u64, bool) {
+    #[cfg(windows)]
+    {
+        windows_awareness::snapshot()
+    }
+    #[cfg(not(windows))]
+    {
+        (0, false)
+    }
+}
+
+#[cfg(windows)]
+mod windows_awareness {
+    use std::mem::size_of;
+
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetLastInputInfo, LASTINPUTINFO,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_QUIET_TIME,
+        QUNS_RUNNING_D3D_FULL_SCREEN, QUERY_USER_NOTIFICATION_STATE,
+    };
+
+    pub fn snapshot() -> (u64, bool) {
+        unsafe {
+            let mut input: LASTINPUTINFO = std::mem::zeroed();
+            input.cbSize = size_of::<LASTINPUTINFO>() as u32;
+            let idle_ms = if GetLastInputInfo(&mut input) != 0 {
+                GetTickCount().wrapping_sub(input.dwTime)
+            } else {
+                0
+            };
+
+            let mut notification_state: QUERY_USER_NOTIFICATION_STATE = 0;
+            let result = SHQueryUserNotificationState(&mut notification_state);
+            let do_not_disturb = result >= 0
+                && matches!(
+                    notification_state,
+                    QUNS_BUSY
+                        | QUNS_RUNNING_D3D_FULL_SCREEN
+                        | QUNS_PRESENTATION_MODE
+                        | QUNS_QUIET_TIME
+                );
+
+            (u64::from(idle_ms) / 1000, do_not_disturb)
+        }
+    }
+}
+
 #[cfg(windows)]
 mod windows_fullscreen {
     use std::mem::size_of;
@@ -348,7 +404,8 @@ pub fn run() {
             set_compact_window,
             set_summon_hotkey,
             quit_tomo,
-            foreground_is_fullscreen
+            foreground_is_fullscreen,
+            system_awareness
         ])
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()

@@ -6,6 +6,7 @@ import { Icon, type IconName } from "./Icon";
 const workspaceItems: { id: View; label: string; icon: IconName }[] = [
   { id: "today", label: "Today", icon: "sun" },
   { id: "focus", label: "Focus room", icon: "target" },
+  { id: "schedule", label: "Schedule", icon: "calendar" },
   { id: "path", label: "Study path", icon: "map" },
 ];
 
@@ -22,16 +23,14 @@ export function Sidebar({
   view,
   onNavigate,
   timer,
+  queuedAppearances,
 }: {
   view: View;
   onNavigate: (view: View) => void;
   timer: TimerApi;
+  queuedAppearances: number;
 }) {
-  const paused =
-    !timer.running &&
-    timer.remainingSeconds > 0 &&
-    timer.remainingSeconds < timer.durationMinutes * 60;
-  const sessionActive = timer.running || paused;
+  const sessionActive = timer.running || timer.paused;
 
   function renderItems(items: typeof workspaceItems) {
     return items.map((item) => (
@@ -47,8 +46,18 @@ export function Sidebar({
         </span>
         <span>{item.label}</span>
         {item.id === "focus" && sessionActive ? (
-          <span className={`nav-item__live ${paused ? "is-paused" : ""}`}>
+          <span className={`nav-item__live ${timer.paused ? "is-paused" : ""}`}>
             {formatClock(timer.remainingSeconds)}
+          </span>
+        ) : null}
+        {item.id === "schedule" && queuedAppearances > 0 ? (
+          <span
+            className="nav-item__live nav-item__live--quiet"
+            title={`${queuedAppearances} quiet appearance${
+              queuedAppearances === 1 ? "" : "s"
+            } waiting`}
+          >
+            {queuedAppearances}
           </span>
         ) : null}
       </button>
@@ -72,7 +81,7 @@ export function Sidebar({
 
       <div className="sidebar__footer">
         <div
-          className={`companion-card ${timer.running ? "is-live" : paused ? "is-paused" : ""}`}
+          className={`companion-card ${timer.running ? "is-live" : timer.paused ? "is-paused" : ""}`}
         >
           <div className="companion-card__top">
             <span className="companion-card__mark">
@@ -81,8 +90,10 @@ export function Sidebar({
             <span>
               <strong>
                 {timer.running
-                  ? "IN THE ZONE"
-                  : paused
+                  ? timer.phase === "focus"
+                    ? "IN THE ZONE"
+                    : "ON A BREAK"
+                  : timer.paused
                     ? "Holding the line"
                     : "Boar at your back"}
               </strong>
@@ -96,15 +107,15 @@ export function Sidebar({
           <button type="button" onClick={() => onNavigate("focus")}>
             {timer.running
               ? "View focus room"
-              : paused
+              : timer.paused
                 ? "Return to session"
                 : "Enter focus room"}
             <Icon name="arrow-right" size={14} />
           </button>
         </div>
         <div className="sidebar__signature">
-          <span>Tomo v0.5.0</span>
-          <span>Phase 3</span>
+          <span>Tomo v0.6.0</span>
+          <span>Phase 4</span>
         </div>
       </div>
     </aside>

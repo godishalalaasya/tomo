@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import type { ActivitySnapshot } from "../awareness/policy";
 import type { Settings, VisibilityMode } from "../types";
 import { formatMinutes } from "../lib/format";
 import {
@@ -7,6 +8,11 @@ import {
   isModifierKey,
 } from "../lib/hotkey";
 import {
+  presetById,
+  presetSummary,
+  type PomodoroPreset,
+} from "../pomodoro/model";
+import {
   STUNT_DEFINITIONS,
   STUNT_FREQUENCY_OPTIONS,
   STUNT_PREVIEWS,
@@ -14,8 +20,7 @@ import {
 import type { StuntId } from "../stunts/types";
 import { BoarMark } from "../components/BoarMark";
 import { Icon } from "../components/Icon";
-
-const durations = [25, 45, 60];
+import { PresetManager } from "../components/PresetManager";
 
 const visibilityModes: { id: VisibilityMode; label: string; description: string }[] = [
   {
@@ -68,19 +73,29 @@ function Toggle({
 export function SettingsView({
   settings,
   budgetSpent,
+  presets,
+  activePresetId,
+  activitySnapshot,
   onChange,
   onClearData,
-  onFocusMinutesChange,
   onHotkeyChange,
+  onSelectPreset,
+  onSavePreset,
+  onDeletePreset,
   onPreviewStunt,
   onQuit,
 }: {
   settings: Settings;
   budgetSpent: number;
+  presets: PomodoroPreset[];
+  activePresetId: string;
+  activitySnapshot: ActivitySnapshot;
   onChange: (patch: Partial<Settings>) => void;
   onClearData: () => void;
-  onFocusMinutesChange: (minutes: number) => void;
   onHotkeyChange: (hotkey: string) => Promise<string | null>;
+  onSelectPreset: (presetId: string) => void;
+  onSavePreset: (preset: PomodoroPreset) => void;
+  onDeletePreset: (presetId: string) => void;
   onPreviewStunt: (stunt: StuntId) => void;
   onQuit: () => void;
 }) {
@@ -91,6 +106,8 @@ export function SettingsView({
     STUNT_FREQUENCY_OPTIONS.find(
       (option) => option.id === settings.stuntFrequency,
     )?.label ?? "Rare";
+  const activePreset = presetById(presets, activePresetId);
+  const idleMinutes = Math.floor(activitySnapshot.idleSeconds / 60);
 
   useEffect(() => {
     if (!recording) return;
@@ -237,28 +254,9 @@ export function SettingsView({
           <div className="panel__header">
             <div>
               <span className="eyebrow">FOCUS</span>
-              <h2>Session defaults</h2>
+              <h2>A target, not a debt</h2>
             </div>
             <Icon name="target" size={18} className="panel__spark" />
-          </div>
-
-          <div className="setting-row">
-            <span>
-              <strong>Focus length</strong>
-              <small>How long a single session should run.</small>
-            </span>
-            <div className="segmented">
-              {durations.map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  className={settings.focusMinutes === minutes ? "is-active" : ""}
-                  onClick={() => onFocusMinutesChange(minutes)}
-                >
-                  {minutes}m
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="setting-row setting-row--column">
@@ -287,6 +285,136 @@ export function SettingsView({
               <span>30m</span>
               <span>3h</span>
             </div>
+          </div>
+        </section>
+
+        <section className="panel settings-panel">
+          <div className="panel__header">
+            <div>
+              <span className="eyebrow">POMODORO</span>
+              <h2>Your rhythm</h2>
+            </div>
+            <Icon name="clock" size={18} className="panel__spark" />
+          </div>
+
+          <div className="setting-row setting-row--column">
+            <div className="setting-row__line">
+              <span>
+                <strong>Active preset</strong>
+                <small>{presetSummary(activePreset)}</small>
+              </span>
+              <span className="setting-value setting-value--small">
+                {activePreset.name}
+              </span>
+            </div>
+            <PresetManager
+              presets={presets}
+              activePresetId={activePresetId}
+              onSelect={onSelectPreset}
+              onSave={onSavePreset}
+              onDelete={onDeletePreset}
+            />
+          </div>
+
+          <Toggle
+            checked={settings.pomodoroAutoStart}
+            onChange={(checked) => onChange({ pomodoroAutoStart: checked })}
+            label="Auto-start the next phase"
+            description="Off by default. When off, every focus and break starts with your click."
+          />
+
+          <Toggle
+            checked={settings.breakSound}
+            onChange={(checked) => onChange({ breakSound: checked })}
+            label="Gentle break chime"
+            description="Two soft notes when a break begins. Suppressed by quiet hours and DND."
+          />
+
+          <Toggle
+            checked={settings.breakBubble}
+            onChange={(checked) => onChange({ breakBubble: checked })}
+            label="Break bubble"
+            description="A quiet in-app note when a break begins. Respects quiet hours, DND, and reduced motion."
+          />
+
+          <div className="settings-note">
+            <Icon name="info" size={17} />
+            <p>
+              Pause, extend, skip a break, or end early at any time. None of
+              those actions logs a session or applies a penalty. Only an
+              explicit confirmation writes to the study log.
+            </p>
+          </div>
+        </section>
+
+        <section className="panel settings-panel">
+          <div className="panel__header">
+            <div>
+              <span className="eyebrow">AWARENESS</span>
+              <h2>Only quiet signals</h2>
+            </div>
+            <Icon name="shield" size={18} className="panel__spark" />
+          </div>
+
+          <Toggle
+            checked={settings.activityAwareness}
+            onChange={(checked) => onChange({ activityAwareness: checked })}
+            label="Activity awareness"
+            description="Off by default. Tomo only asks whether you are present and whether Windows is quiet."
+          />
+
+          {settings.activityAwareness ? (
+            <div className="awareness-status">
+              <span
+                className={`awareness-status__dot ${
+                  activitySnapshot.doNotDisturb ? "is-quiet" : ""
+                }`}
+              />
+              <div>
+                <strong>
+                  {activitySnapshot.doNotDisturb
+                    ? "Windows says quiet mode is on"
+                    : "Windows is accepting notifications"}
+                </strong>
+                <small>
+                  {activitySnapshot.idleSeconds < 60
+                    ? "Input detected just now."
+                    : `No keyboard or mouse input for ${idleMinutes} minute${
+                        idleMinutes === 1 ? "" : "s"
+                      }.`}
+                </small>
+              </div>
+            </div>
+          ) : (
+            <p className="settings-paragraph">
+              Awareness is off. No presence or notification state is read, and
+              every awareness effect is inactive.
+            </p>
+          )}
+
+          <div className="awareness-list">
+            <span>
+              <Icon name="check" size={14} /> Focus session, fullscreen, system
+              idle, quiet hours, DND
+            </span>
+            <span>
+              <Icon name="x" size={14} /> Keystrokes, screen capture, content,
+              browsing history
+            </span>
+            <span>
+              <Icon name="x" size={14} /> Progress awards, telemetry, network
+              calls
+            </span>
+          </div>
+
+          <div className="settings-note">
+            <Icon name="shield" size={17} />
+            <p>
+              On Windows, Tomo reads only the time since the last input and the
+              system notification state, once every 8 seconds while this is on.
+              Switching it off stops the checks immediately and removes OS
+              quiet-mode and idle suppression.
+            </p>
           </div>
         </section>
 
@@ -418,7 +546,7 @@ export function SettingsView({
             checked={settings.doNotDisturb}
             onChange={(checked) => onChange({ doNotDisturb: checked })}
             label="Do not disturb"
-            description="Silence automatic stunts until you switch it off."
+            description="Manual silence for automatic stunts and schedules. OS quiet mode is added when awareness is on."
           />
 
           <div className="setting-row">
@@ -506,9 +634,10 @@ export function SettingsView({
             <Icon name="shield" size={18} className="panel__spark" />
           </div>
           <p className="settings-paragraph">
-            Tasks, sessions, your study path, ranks, looks, and preferences are
-            stored in this app's local WebView storage. No account, no cloud
-            sync, no activity tracking.
+            Tasks, sessions, your study path, ranks, looks, Pomodoro presets,
+            scheduled appearances, and preferences are stored in this app's
+            local WebView storage. No account, no cloud sync, no telemetry, and
+            no activity tracking.
           </p>
           <button type="button" className="button button--danger" onClick={onClearData}>
             <Icon name="trash" size={16} />
@@ -522,11 +651,12 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.5.0</h2>
+            <h2>Tomo v0.6.0</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
-              Phase 3 adds an editable study path, explicit progress updates,
-              ranks, original looks, per-change suggestion approval, and undo.
+              Phase 4 adds opt-in activity awareness, quiet scheduled
+              appearances, custom Pomodoro presets, topic-linked sessions, and
+              explicit session confirmation.
             </p>
             <div className="about-panel__meta">
               <span>Original character</span>

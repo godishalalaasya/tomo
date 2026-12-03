@@ -10,11 +10,9 @@ export function CompactView({
   timer: TimerApi;
   onWake: () => void;
 }) {
-  const paused =
-    !timer.running &&
-    timer.remainingSeconds > 0 &&
-    timer.remainingSeconds < timer.durationMinutes * 60;
+  const paused = timer.paused;
   const active = timer.running || paused;
+  const isBreak = timer.phase !== "focus";
 
   return (
     <div className="compact-stage">
@@ -33,15 +31,27 @@ export function CompactView({
 
       <div className="compact-stage__status">
         <span className="eyebrow">
-          {timer.running ? "FOCUSING" : paused ? "PAUSED" : "TOMO"}
+          {timer.completion
+            ? "SESSION READY"
+            : timer.running
+              ? isBreak
+                ? "ON BREAK"
+                : "FOCUSING"
+              : paused
+                ? "PAUSED"
+                : "TOMO"}
         </span>
         <strong>{active ? formatClock(timer.remainingSeconds) : "Right here."}</strong>
         <small>
-          {timer.running
-            ? "Boar at your back."
-            : paused
-              ? "Catch your breath."
-              : "Call me when you're ready."}
+          {timer.completion
+            ? "Open Tomo to log it."
+            : timer.running
+              ? isBreak
+                ? "Recover loud."
+                : "Boar at your back."
+              : paused
+                ? "Catch your breath."
+                : "Call me when you're ready."}
         </small>
       </div>
 

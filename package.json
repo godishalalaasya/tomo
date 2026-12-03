@@ -1,7 +1,7 @@
 {
   "name": "tomo",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "test:stunts": "node scripts/test-stunt-policy.mjs",
     "test:path": "node scripts/test-path-model.mjs",
-    "check": "npm run test:stunts && npm run test:path && npm run build",
+    "test:awareness": "node scripts/test-awareness-policy.mjs",
+    "test:pomodoro": "node scripts/test-pomodoro-model.mjs",
+    "test:schedule": "node scripts/test-schedule-model.mjs",
+    "check": "npm run test:stunts && npm run test:path && npm run test:awareness && npm run test:pomodoro && npm run test:schedule && npm run build",
     "tauri": "tauri"
   },
   "dependencies": {
