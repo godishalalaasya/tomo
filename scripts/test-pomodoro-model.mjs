@@ -25,6 +25,7 @@ new Function("exports", "module", "require", compiled)(
 const {
   CLASSIC_PRESET_ID,
   DEFAULT_PRESETS,
+  advanceTimer,
   cancelCompletion,
   confirmCompletion,
   createPreset,
@@ -160,6 +161,45 @@ check("a paused timer does not tick", () => {
   const paused = pauseTimer(runningState());
   const state = tickTimer(paused, classic, "2026-12-03T10:00:00.000Z", false);
   assert.equal(state, paused);
+});
+
+check("a throttled timer catches up with wall-clock time", () => {
+  const end = Date.parse("2026-12-03T10:05:00.000Z");
+  const state = advanceTimer(runningState(), classic, 120, end, false);
+  assert.equal(state.remainingSeconds, 25 * 60 - 120);
+  assert.equal(state.completion, null);
+});
+
+check("catch-up stamps a completion with the real finish time", () => {
+  const end = Date.parse("2026-12-03T10:10:00.000Z");
+  const state = advanceTimer(
+    runningState({ remainingSeconds: 10 }),
+    classic,
+    40,
+    end,
+    false,
+  );
+  assert.equal(state.running, false);
+  assert.ok(state.completion);
+  assert.equal(
+    state.completion.completedAt,
+    new Date(end - 30_000).toISOString(),
+  );
+});
+
+check("catch-up crosses a break and honours auto-start", () => {
+  const end = Date.parse("2026-12-03T10:10:00.000Z");
+  const breakState = {
+    ...createTimerState(classic),
+    phase: "short-break",
+    remainingSeconds: 2,
+    totalSeconds: 5 * 60,
+    running: true,
+  };
+  const state = advanceTimer(breakState, classic, 10, end, true);
+  assert.equal(state.phase, "focus");
+  assert.equal(state.running, true);
+  assert.equal(state.remainingSeconds, 25 * 60 - 8);
 });
 
 check("focus completion is pending, not logged", () => {

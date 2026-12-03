@@ -1,0 +1,96 @@
+# Tomo v0.6.0 — Activity Awareness, Schedules, and Custom Pomodoro
+
+**Status:** Release candidate. Phase 4 is implemented and the code checks pass;
+the Windows target-machine walkthrough, measurement, and final artifact hash are
+recorded when the release is cut.
+
+Tomo now keeps a rhythm you define. Build a Pomodoro that fits your day, link a
+session to a path topic, and let a scheduled appearance offer a prompt or preset
+without ever starting anything on its own. If you opt in, Tomo can also tell
+when you are away or Windows is quiet, so he stays quiet too.
+
+## Highlights
+
+- **Custom Pomodoro presets:** edit focus, short break, long break, and rounds;
+  save, rename, and delete presets. Classic **25/5** ships as the default and
+  comes back if every preset is deleted.
+- **No-penalty controls:** pause, resume, extend by five minutes, skip a break,
+  end early, or reset. None of those actions logs a session or applies a
+  penalty.
+- **Confirm before logging:** a finished focus phase waits for **Log session**.
+  **Don't log** throws the pending record away and logs nothing.
+- **Optional auto-start:** off by default. When off, every focus and break starts
+  with your click.
+- **Topic-linked sessions:** point a focus phase at a current path topic. The
+  log stores the topic and subject snapshot, not a live path reference.
+- **Scheduled appearances:** create, edit, enable, disable, and delete times that
+  can show Tomo, show a prompt, or offer a Pomodoro preset. A schedule never
+  presses Start.
+- **Visibility and suppression:** schedules obey call mode, compact mode, focus,
+  fullscreen, quiet hours, DND, system idle, and the proactive budget. Held
+  appearances collapse into one quiet note.
+- **Bounded catch-up:** an appearance that came due in the last 15 minutes can
+  still surface once. Older missed appearances are dropped, never replayed as a
+  pile.
+- **Opt-in activity awareness:** off by default. Tomo reads only seconds since
+  the last input and whether Windows is in a quiet state, once every eight
+  seconds. No keystrokes, screen content, titles, or history. Disabling it removes
+  every effect.
+- **Break cues:** an optional gentle two-note chime and an optional in-app
+  bubble. Both are off by default and respect quiet hours and DND; the bubble
+  does not animate under reduced motion.
+- **Hidden-window timer catch-up:** a throttled or hidden WebView no longer makes
+  a 25-minute session take an hour. Each timer wake advances by real elapsed time
+  and records the actual finish time.
+
+## Validation
+
+- 28/28 stunt policy checks pass (`npm run test:stunts`).
+- 17/17 study-path checks pass (`npm run test:path`).
+- 9/9 activity-awareness checks pass (`npm run test:awareness`).
+- 27/27 Pomodoro model checks pass (`npm run test:pomodoro`).
+- 27/27 scheduled-appearance checks pass (`npm run test:schedule`).
+- TypeScript and production frontend build pass (`npm run check`).
+- A Windows-target `cargo check --target x86_64-pc-windows-msvc` passes. This
+  compiles the native command but is not a Windows runtime test.
+- The Windows release build, awareness and hidden-to-tray walkthrough, and
+  memory/CPU measurement still need the target machine. See the
+  [Phase 4 report](phase-4-report.md) for the full checklist.
+
+## Upgrade notes
+
+- Existing tasks, sessions, settings, study path, ranks, looks, and stunts are
+  preserved.
+- The old single focus-duration setting is replaced by presets. The first launch
+  shows Classic 25/5; no session is created or modified.
+- New local storage keys: `tomo.presets.v1`, `tomo.active-preset.v1`,
+  `tomo.schedules.v1`, and `tomo.schedule-queue.v1`.
+- **Clear local data** now also clears presets, schedules, the queued appearance,
+  the active preset, and awareness settings.
+- The app identifier remains `com.tomo.study`.
+
+## Known limitations
+
+- Windows target validation for Phases 2, 3, and 4 is still pending.
+- Scheduled appearances use one wake timer and a 15-minute catch-up window.
+  The target check must confirm how Windows throttles a hidden WebView2 window;
+  if a wake is late, it is still delivered once inside the window and dropped
+  after it.
+- Activity awareness is a Windows-only signal. Other platforms return the safe
+  active/not-disturbed state and do nothing.
+- Break audio uses Web Audio and is created only on the user's confirmation
+  gesture. No audio file is loaded or stored.
+- Voice remains Phase 5 work.
+- The release is an unsigned portable executable; installer packaging and
+  signing are Phase 6 work.
+
+## Build
+
+```powershell
+npm install
+npm run check
+npm run tauri build -- --no-bundle
+```
+
+See the [Phase 4 report](phase-4-report.md) and the [roadmap](roadmap.md) for
+details.

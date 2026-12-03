@@ -2633,6 +2633,13 @@ select:focus-visible {
   display: none;
 }
 
+.app-shell.reduce-motion .toast,
+.app-shell.reduce-motion .appearance-notice,
+.app-shell.reduce-motion .focus-timer__progress {
+  animation: none;
+  transition: none;
+}
+
 @media (max-width: 1180px) {
   .app-content {
     padding: 28px 28px 36px;

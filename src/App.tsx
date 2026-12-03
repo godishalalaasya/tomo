@@ -454,11 +454,27 @@ function App() {
     [breakCueAllowed, settings.breakBubble, settings.breakSound],
   );
 
+  const handleFocusComplete = useCallback(
+    (completed: CompletedFocus) => {
+      setToast(
+        `${completed.minutes} minutes done. Log it when you're ready.`,
+      );
+      // "Hidden until a timer" is the one mode where a finished timer may
+      // surface the window. Call mode never self-appears, and always-visible
+      // users may have closed to the tray on purpose.
+      if (settings.visibilityMode === "scheduled" && !compact) {
+        void summonWindow(false).catch((error) => setToast(errorMessage(error)));
+      }
+    },
+    [compact, settings.visibilityMode],
+  );
+
   const timer = usePomodoro({
     preset: activePreset,
     autoStart: settings.pomodoroAutoStart,
     focusMeta,
     onLogSession: addSession,
+    onFocusComplete: handleFocusComplete,
     onBreakStart: handleBreakStart,
   });
   const focusActive =

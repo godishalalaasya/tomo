@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   DEFAULT_SCHEDULE_DAYS,
   daysLabel,
@@ -24,13 +24,13 @@ export type ScheduleDraft = {
 };
 
 const DAY_OPTIONS = [
-  { value: 1, label: "M" },
-  { value: 2, label: "T" },
-  { value: 3, label: "W" },
-  { value: 4, label: "T" },
-  { value: 5, label: "F" },
-  { value: 6, label: "S" },
-  { value: 0, label: "S" },
+  { value: 1, label: "M", name: "Monday" },
+  { value: 2, label: "T", name: "Tuesday" },
+  { value: 3, label: "W", name: "Wednesday" },
+  { value: 4, label: "T", name: "Thursday" },
+  { value: 5, label: "F", name: "Friday" },
+  { value: 6, label: "S", name: "Saturday" },
+  { value: 0, label: "S", name: "Sunday" },
 ];
 
 const ACTION_OPTIONS: {
@@ -127,6 +127,17 @@ export function ScheduleView({
   const [error, setError] = useState<string | null>(null);
   const ordered = [...schedules].sort((a, b) => a.time.localeCompare(b.time));
   const remaining = Math.max(0, budget - budgetSpent);
+
+  useEffect(() => {
+    if (!draft) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setDraft(null);
+      setError(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [draft]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -361,7 +372,15 @@ export function ScheduleView({
       </div>
 
       {draft ? (
-        <div className="schedule-editor-backdrop" role="presentation">
+        <div
+          className="schedule-editor-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            setDraft(null);
+            setError(null);
+          }}
+        >
           <section
             className="panel schedule-editor"
             role="dialog"
@@ -439,7 +458,7 @@ export function ScheduleView({
                           type="button"
                           role="checkbox"
                           aria-checked={checked}
-                          aria-label={`Day ${day.value}`}
+                          aria-label={day.name}
                           className={`day-pill ${checked ? "is-active" : ""}`}
                           onClick={() => toggleDay(day.value)}
                         >

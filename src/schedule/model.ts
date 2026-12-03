@@ -175,8 +175,9 @@ export function normalizeSchedules(
   const schedules: AppearanceSchedule[] = [];
   for (let index = 0; index < value.length && schedules.length < MAX_SCHEDULES; index += 1) {
     const raw = value[index];
-    // A corrupt stored time is dropped rather than silently moved to 18:00.
-    if (isRecord(raw) && parseScheduleTime(raw.time) === null) continue;
+    // Corrupt entries and times are dropped rather than silently moved to
+    // 18:00.
+    if (!isRecord(raw) || parseScheduleTime(raw.time) === null) continue;
     schedules.push(normalizeSchedule(raw, index));
   }
   return schedules;

@@ -65,7 +65,7 @@ a wall of KPI cards.
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
-| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
+| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
 | 5 | Voice | Planned |
 | 6 | Hardening and release | Planned |
 
@@ -227,48 +227,68 @@ persistence walkthrough, the interactive edit/undo review, and the memory
 measurement still need to run on the target i3-1005G1 / 8 GB machine before the
 phase is marked complete. No Phase 3 performance numbers are claimed yet.
 
-### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro
+### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro (implemented in `v0.6.0`, target validation pending)
+
+The focus timer becomes a rhythm the user owns, and Tomo learns when to stay
+quiet without turning presence into surveillance.
+
+**Shipped in `v0.6.0`**
 
 #### Activity awareness (opt-in)
 
-Context for when Tomo should stay quiet, not a surveillance feature.
-
-- Off by default, behind an explicit opt-in screen.
-- Detect only what is needed for suppression and presence: focus session active,
-  fullscreen app, system idle, quiet hours, do-not-disturb.
-- No keystroke logging, screen capture, content reading, or browsing history.
-- No progress awards from awareness signals.
-- Event-driven where possible; otherwise low-frequency polling with a documented
-  interval.
+- Off by default behind the Settings **Awareness** panel, which explains exactly
+  what is read before the switch is enabled.
+- The native `system_awareness` command exposes only seconds since the last
+  keyboard/mouse input and whether Windows is in a quiet notification state
+  (busy, presentation, fullscreen D3D, or quiet time). Non-Windows builds return
+  the safe active state.
+- No keystroke logging, screen capture, content reading, window titles, browsing
+  history, or network use.
+- No progress awards from awareness signals. It can only suppress automatic
+  appearances and stunts.
+- The poll interval is **8 seconds** and runs only while awareness is enabled.
+  Disabling awareness stops the poll and removes OS quiet-mode and idle
+  suppression immediately.
+- System idle is **180 seconds**. Manual DND always wins over the OS signal.
 
 #### Scheduled appearances
 
-- Create, edit, enable, and delete scheduled appearances (for example, "6 PM
-  study session").
-- A schedule can show Tomo, start a prompt, or offer a Pomodoro preset; it never
-  starts a session on its own.
+- The **Schedule** view creates, edits, enables, disables, and deletes
+  appearances with a title, optional message, local time, day selection, and one
+  action: show Tomo, show a prompt, or offer a Pomodoro preset.
+- A schedule never starts a session, changes the path, or awards progress.
 - Schedule behavior respects the Phase 1 visibility mode. In "Only when I call
-  him" mode, scheduled appearances are queued as a quiet indicator, not a
+  him" mode, scheduled appearances become one quiet queued note, not a
   self-appearing character.
-- Suppress or defer during focus sessions, fullscreen apps, quiet hours, DND,
-  and when the notification budget is exhausted.
-- Catch-up behavior is explicit: skipped appearances are either dropped or
-  surfaced as a single non-nagging note, never replayed as a pile of alerts.
+- Suppression order: disabled and budget-exhausted schedules skip; call mode,
+  compact mode, focus, fullscreen, quiet hours, DND, and system idle queue one
+  quiet note; otherwise the action is delivered. A hidden window may be shown
+  only outside call mode.
+- One wake timer is set for the next occurrence, with no per-second schedule
+  polling. A 15-minute catch-up window handles a recent missed appearance; older
+  ones are dropped and marked fired, never replayed as a pile.
+- The proactive budget is shared with long-idle stunts. Skipped appearances do
+  not spend it.
 
 #### Custom Pomodoro
 
 - Editable focus length, short break, long break, and rounds before a long break.
-- Save, rename, and delete custom presets. Ship the classic 25/5 as a default
-  preset; user presets are theirs to edit.
-- Pause, extend, skip break, or end early with no penalty and no guilt copy.
-- Auto-start of the next phase is a setting; default off so sessions start only
-  by explicit user action.
-- Link a focus session to a path topic. The session is logged only after the
-  user confirms it; canceling the confirmation logs nothing.
-- Break suggestions come from Tomo, with an optional gentle sound or bubble.
-  Both are opt-in and respect quiet hours, DND, and reduced motion.
-- Sessions start only by user action. Schedules and reminders can prompt, never
-  auto-start.
+  **Classic 25/5** ships as the default preset.
+- Save, rename, edit, and delete presets. Deleting every preset restores the
+  classic default.
+- Pause, extend by five minutes, skip break, end early, and reset have no penalty
+  and no guilt copy.
+- Auto-start of the next phase is a setting and is **off by default**, so every
+  phase otherwise begins with a click.
+- A focus session can link to a current path topic. The session is logged only
+  after the user confirms it; canceling the confirmation logs nothing. The log
+  keeps a topic/subject snapshot.
+- An optional gentle chime and break bubble are opt-in. Both respect quiet hours
+  and DND; the bubble does not animate under reduced motion.
+- The timer catches up from wall-clock time after hidden-window throttling, so a
+  session keeps honest time in the tray and records its real finish time.
+- In "Hidden until a timer" mode, a finished focus phase may surface the window
+  for confirmation. Call mode never self-appears.
 
 **Exit criteria:** awareness is off by default and disabling removes all effects;
 scheduled appearances can be created/edited/deleted and obey visibility mode,
@@ -277,6 +297,12 @@ persist; pause/extend/skip/end-early have no penalty; auto-start is opt-in;
 sessions link to path topics and are logged only after confirmation; break
 sound/bubble is optional; no session ever starts without a user action; no
 network calls unless a cloud provider is explicitly enabled.
+
+Status: all policy suites, the production build, and a Windows-target Rust
+compile check pass. The Windows runtime walkthrough, restart/persistence check,
+hidden-to-tray schedule and timer checks, and incremental RAM/CPU measurement
+remain pending in the [Phase 4 report](./phase-4-report.md). No Phase 4
+performance numbers are claimed yet.
 
 ### Phase 5 — Voice
 
@@ -333,13 +359,21 @@ or network calls were added. The expected impact is under 2 MB private working
 set; the target measurement and persistence walkthrough remain pending in the
 [Phase 3 report](./phase-3-report.md).
 
+Phase 4 `v0.6.0` adds one wake timeout for the next scheduled appearance, an
+8-second native presence poll only while awareness is opted in, and a 1-second
+Pomodoro interval only while a phase is running. The Pomodoro advances by real
+elapsed seconds after hidden-window throttling. Expected impact is under 2 MB
+private working set and no measurable idle CPU when awareness is off and no
+timer is running. The target checks and measurement remain pending in the
+[Phase 4 report](./phase-4-report.md).
+
 | Area | Expected impact | Guardrail |
 |---|---|---|
 | Phase 1 app shell UI | Measured 166.4 MB private working set in `v0.3.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
 | Summon hotkey, tray icon, show/hide | Measured 147.1 MB hidden at 0.226% all cores; global hotkey is OS-driven; no WebView2 recreation | Event-driven only; no polling; never recreate WebView2 on show/hide; measure hidden and visible states |
 | Compact mode / entrance animation | +0–2 MB; short CPU burst on summon | One short animation; no loop; disabled under reduced motion |
-| Scheduled appearances | <1 MB; one wake timer per schedule | Timer-driven, no per-second polling; suppress in focus/fullscreen/quiet/DND; no replay pile-up |
-| Custom Pomodoro presets | <1 MB; timer work only while a phase is active | 1 Hz interval only during a session; no idle timer; no audio loop |
+| Scheduled appearances | <1 MB; one wake timer for the next occurrence | Timer-driven, no per-second polling; suppress in focus/fullscreen/quiet/DND; no replay pile-up |
+| Custom Pomodoro presets | <1 MB; timer work only while a phase is active | 1 Hz interval only during a session; wall-clock catch-up after throttling; no idle timer; no audio loop |
 | Editable study path, notes, and growth | <2 MB expected; local JSON plus a bounded undo journal | Phase 3 target measurement pending; no background jobs; undo capped at 30 snapshots |
 | AI path suggestions (future, opt-in) | Negligible local memory for cloud API; a local model is 1–4 GB+ and unsuitable as a default on 8 GB | Cloud only on explicit request with a clear data-sent notice; suggestions are pending proposals, never auto-applied; no local model by default |
 | Idle animation | Near-zero when paused; periodic transitions while visible | No continuous keyframe loops; ≤2% all-core CPU visible idle |
@@ -358,7 +392,9 @@ set; the target measurement and persistence walkthrough remain pending in the
 - [Phase 1 report](./phase-1-report.md)
 - [Phase 2 report](./phase-2-report.md)
 - [Phase 3 report](./phase-3-report.md)
+- [Phase 4 report](./phase-4-report.md)
 - [Release notes v0.3.0](./release-notes-v0.3.0.md)
 - [Release notes v0.4.0](./release-notes-v0.4.0.md)
 - [Release notes v0.5.0](./release-notes-v0.5.0.md)
+- [Release notes v0.6.0](./release-notes-v0.6.0.md)
 - [Character animation adapter](../src/character/README.md)

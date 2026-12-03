@@ -94,6 +94,7 @@ check("schedule times accept only valid 24-hour values", () => {
 
 check("invalid stored schedules are repaired or dropped", () => {
   const normalized = normalizeSchedules([
+    null,
     { title: "Bad time", time: "25:00" },
     {
       id: "good",

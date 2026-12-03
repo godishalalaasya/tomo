@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  advanceTimer,
   cancelCompletion,
   confirmCompletion,
   createTimerState,
@@ -9,7 +10,6 @@ import {
   resetTimer,
   skipBreak,
   startTimer,
-  tickTimer,
   type CompletedFocus,
   type FocusMeta,
   type PomodoroPhase,
@@ -22,6 +22,7 @@ type PomodoroOptions = {
   autoStart: boolean;
   focusMeta: FocusMeta;
   onLogSession: (completed: CompletedFocus) => void;
+  onFocusComplete?: (completed: CompletedFocus) => void;
   onBreakStart?: (phase: Exclude<PomodoroPhase, "focus">) => void;
 };
 
@@ -34,6 +35,7 @@ export function usePomodoro({
   autoStart,
   focusMeta,
   onLogSession,
+  onFocusComplete,
   onBreakStart,
 }: PomodoroOptions) {
   const [state, setState] = useState<PomodoroTimerState>(() =>
@@ -50,8 +52,11 @@ export function usePomodoro({
   metaRef.current = focusMeta;
   const logRef = useRef(onLogSession);
   logRef.current = onLogSession;
+  const focusCompleteRef = useRef(onFocusComplete);
+  focusCompleteRef.current = onFocusComplete;
   const breakRef = useRef(onBreakStart);
   breakRef.current = onBreakStart;
+  const announcedCompletion = useRef<string | null>(null);
 
   useEffect(() => {
     setState((current) => {
@@ -72,20 +77,44 @@ export function usePomodoro({
     });
   }, [preset]);
 
+  // Wall-clock catch-up: a hidden or minimized WebView may throttle timers, so
+  // each wake advances by the real elapsed seconds instead of assuming exactly
+  // one tick. This keeps a 25-minute session honest when Tomo is in the tray.
   useEffect(() => {
     if (!state.running) return;
+    let lastTick = Date.now();
     const interval = window.setInterval(() => {
+      const now = Date.now();
+      const elapsed = Math.max(0, Math.floor((now - lastTick) / 1000));
+      if (elapsed === 0) return;
+      lastTick += elapsed * 1000;
       setState((current) =>
-        tickTimer(
-          current,
-          presetRef.current,
-          new Date().toISOString(),
-          autoStartRef.current,
-        ),
+        current.running
+          ? advanceTimer(
+              current,
+              presetRef.current,
+              elapsed,
+              lastTick,
+              autoStartRef.current,
+            )
+          : current,
       );
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [state.running]);
+  }, [state.running, state.phase, state.round]);
+
+  // Announce a pending completion exactly once. Nothing is logged here; the
+  // user still has to confirm it.
+  useEffect(() => {
+    const completion = state.completion;
+    if (!completion) {
+      announcedCompletion.current = null;
+      return;
+    }
+    if (announcedCompletion.current === completion.completedAt) return;
+    announcedCompletion.current = completion.completedAt;
+    focusCompleteRef.current?.(completion);
+  }, [state.completion]);
 
   const start = useCallback(() => {
     setState((current) =>

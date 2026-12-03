@@ -340,6 +340,31 @@ export function tickTimer(
 }
 
 /**
+ * Catches the timer up after the WebView was hidden, minimized, or suspended.
+ * It advances one second at a time from the last known point so phase changes
+ * stay identical to a visible tick, and stamps a completed focus with the time
+ * it actually finished rather than the time the app resumed.
+ */
+export function advanceTimer(
+  state: PomodoroTimerState,
+  preset: PomodoroPreset,
+  elapsedSeconds: number,
+  endedAtMs: number,
+  autoStart: boolean,
+): PomodoroTimerState {
+  const elapsed = Math.min(86_400, Math.max(0, Math.floor(elapsedSeconds)));
+  if (elapsed === 0 || !state.running) return state;
+
+  const end = Number.isFinite(endedAtMs) ? endedAtMs : Date.now();
+  let next = state;
+  for (let index = 0; index < elapsed && next.running; index += 1) {
+    const tickAt = end - (elapsed - 1 - index) * 1000;
+    next = tickTimer(next, preset, new Date(tickAt).toISOString(), autoStart);
+  }
+  return next;
+}
+
+/**
  * The only path that produces a loggable session. The caller must explicitly
  * confirm. The returned state moves to the break that follows the completed
  * round, and the original completion is returned exactly once.

@@ -180,7 +180,16 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Sessions link to a path topic and are logged only after user confirmation.
 - Break suggestions from Tomo, optional gentle sound or bubble, both opt-in and
   suppressed by quiet hours/DND/reduced motion.
-- Measured incremental RAM/CPU.
+- Pure model tests: 9 awareness, 27 Pomodoro, and 27 schedule checks
+  (`npm run test:awareness`, `npm run test:pomodoro`, `npm run test:schedule`);
+  production build passes.
+- **Pending target-machine gates:** Windows release build and awareness on/off
+  plus OS quiet-mode walkthrough; schedule create/edit/delete and restart
+  persistence; hidden-to-tray schedule and timer behavior; break cue checks;
+  measured incremental RAM/CPU. The Windows-target `cargo check` already passes;
+  it is a compile check, not a runtime test. See the
+  [Phase 4 report](./phase-4-report.md); no performance numbers are claimed
+  until they run.
 
 ### Phase 5 — Voice
 
