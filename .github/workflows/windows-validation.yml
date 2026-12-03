@@ -18,7 +18,7 @@ permissions:
 jobs:
   validate:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -42,6 +42,9 @@ jobs:
 
       - name: Policy suites and frontend build
         run: npm run check
+
+      - name: Native Windows unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
 
       - name: Build Windows executable
         run: npm run tauri build -- --no-bundle
@@ -78,19 +81,25 @@ jobs:
       - name: Diagnose Windows launch
         shell: pwsh
         run: |
-          ./scripts/diagnose-windows-launch.ps1 -Exe "src-tauri/target/release/tomo.exe" 2>&1 |
+          ./scripts/diagnose-windows-launch.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
             Tee-Object -FilePath diagnose-launch.log
 
       - name: Validate window and tray controls
         shell: pwsh
         run: |
-          ./scripts/validate-window.ps1 -Exe "src-tauri/target/release/tomo.exe" 2>&1 |
+          ./scripts/validate-window.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
             Tee-Object -FilePath validate-window.log
+
+      - name: Validate Phase 4 flows
+        shell: pwsh
+        run: |
+          ./scripts/validate-phase4.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
+            Tee-Object -FilePath validate-phase4.log
 
       - name: Measure visible footprint
         shell: pwsh
         run: |
-          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 2>&1 |
+          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 *>&1 |
             Tee-Object -FilePath measure-app.log
 
       - name: Upload executable and logs
@@ -102,5 +111,6 @@ jobs:
             src-tauri/target/release/tomo.exe
             diagnose-launch.log
             measure-app.log
+            validate-phase4.log
             validate-window.log
           retention-days: 14

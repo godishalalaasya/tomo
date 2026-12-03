@@ -326,6 +326,35 @@ mod windows_awareness {
             (u64::from(idle_ms) / 1000, do_not_disturb)
         }
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn snapshot_reads_presence_and_quiet_state() {
+            unsafe {
+                let mut input: LASTINPUTINFO = std::mem::zeroed();
+                input.cbSize = size_of::<LASTINPUTINFO>() as u32;
+                assert_ne!(
+                    GetLastInputInfo(&mut input),
+                    0,
+                    "GetLastInputInfo failed"
+                );
+
+                let mut notification_state: QUERY_USER_NOTIFICATION_STATE = 0;
+                let result = SHQueryUserNotificationState(&mut notification_state);
+                assert!(
+                    result >= 0,
+                    "SHQueryUserNotificationState failed: {result}"
+                );
+                assert!(
+                    (1..=7).contains(&notification_state),
+                    "unexpected notification state: {notification_state}"
+                );
+            }
+        }
+    }
 }
 
 #[cfg(windows)]

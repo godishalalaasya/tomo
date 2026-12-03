@@ -1,5 +1,5 @@
 import type { TimerApi } from "../types";
-import { formatClock } from "../lib/format";
+import { formatClock, minuteLabel } from "../lib/format";
 import { Icon } from "./Icon";
 
 export function FocusTimer({
@@ -59,7 +59,7 @@ export function FocusTimer({
       {completion ? (
         <div className="focus-timer__confirm">
           <p>
-            <strong>{completion.minutes} minutes done.</strong>{" "}
+            <strong>{minuteLabel(completion.minutes)} done.</strong>{" "}
             <span>Log it when you're ready. Nothing is saved yet.</span>
           </p>
           <div className="focus-timer__controls">

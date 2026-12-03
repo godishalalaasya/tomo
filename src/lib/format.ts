@@ -6,6 +6,10 @@ export function formatClock(totalSeconds: number): string {
     .padStart(2, "0")}`;
 }
 
+export function minuteLabel(minutes: number): string {
+  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
+
 export function formatMinutes(minutes: number): string {
   if (minutes <= 0) return "0m";
   if (minutes < 60) return `${minutes}m`;

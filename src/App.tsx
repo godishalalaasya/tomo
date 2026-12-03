@@ -26,6 +26,7 @@ import {
   getGreeting,
   localDateKey,
   makeId,
+  minuteLabel,
 } from "./lib/format";
 import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
 import { playBreakChime } from "./lib/sound";
@@ -383,7 +384,7 @@ function App() {
       };
       setSessions((current) => [session, ...current]);
       setToast(
-        `Session logged · ${completed.minutes} minutes. Tomo is bragging.`,
+        `Session logged · ${minuteLabel(completed.minutes)}. Tomo is bragging.`,
       );
 
       // A confirmed session is the Phase 1 "timer" appearance. It must never
@@ -457,7 +458,7 @@ function App() {
   const handleFocusComplete = useCallback(
     (completed: CompletedFocus) => {
       setToast(
-        `${completed.minutes} minutes done. Log it when you're ready.`,
+        `${minuteLabel(completed.minutes)} done. Log it when you're ready.`,
       );
       // "Hidden until a timer" is the one mode where a finished timer may
       // surface the window. Call mode never self-appears, and always-visible
