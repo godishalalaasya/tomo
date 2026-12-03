@@ -94,16 +94,38 @@ function Clear-TomoData {
 
 function Hide-TomoWindow {
     param([IntPtr]$Handle)
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($Handle)
-    $condition = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::NameProperty,
-        "Hide Tomo to tray"
+
+    # CSS can uppercase control names, and a cold WebView may expose the UIA
+    # tree a little after the first paint. Retry a case-insensitive match.
+    $buttonCondition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Button
     )
-    $button = $root.FindFirst(
-        [System.Windows.Automation.TreeScope]::Descendants,
-        $condition
-    )
+    $button = $null
+    $findDeadline = (Get-Date).AddSeconds(15)
+    do {
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($Handle)
+        $buttons = $root.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            $buttonCondition
+        )
+        foreach ($candidate in $buttons) {
+            try {
+                $name = $candidate.Current.Name
+                if ($name -and $name.IndexOf(
+                    "Hide Tomo to tray",
+                    [System.StringComparison]::OrdinalIgnoreCase
+                ) -ge 0) {
+                    $button = $candidate
+                    break
+                }
+            } catch { continue }
+        }
+        if ($button) { break }
+        Start-Sleep -Milliseconds 300
+    } while ((Get-Date) -lt $findDeadline)
     if (-not $button) { throw "Hide Tomo to tray button not found" }
+
     $button.GetCurrentPattern(
         [System.Windows.Automation.InvokePattern]::Pattern
     ).Invoke()
