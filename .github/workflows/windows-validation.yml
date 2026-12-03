@@ -90,17 +90,23 @@ jobs:
           ./scripts/validate-window.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
             Tee-Object -FilePath validate-window.log
 
+      - name: Measure visible footprint
+        shell: pwsh
+        run: |
+          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 -Fresh *>&1 |
+            Tee-Object -FilePath measure-visible.log
+
+      - name: Measure hidden footprint
+        shell: pwsh
+        run: |
+          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 -Fresh -Hide *>&1 |
+            Tee-Object -FilePath measure-hidden.log
+
       - name: Validate Phase 4 flows
         shell: pwsh
         run: |
           ./scripts/validate-phase4.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
             Tee-Object -FilePath validate-phase4.log
-
-      - name: Measure visible footprint
-        shell: pwsh
-        run: |
-          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 *>&1 |
-            Tee-Object -FilePath measure-app.log
 
       - name: Upload executable and logs
         if: always()
@@ -110,7 +116,8 @@ jobs:
           path: |
             src-tauri/target/release/tomo.exe
             diagnose-launch.log
-            measure-app.log
+            measure-hidden.log
+            measure-visible.log
             validate-phase4.log
             validate-window.log
           retention-days: 14
