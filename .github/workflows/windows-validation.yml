@@ -75,6 +75,12 @@ jobs:
           "Display: $((Get-CimInstance Win32_VideoController | Select-Object -First 1).Name)"
           Get-ChildItem "src-tauri\target\release\tomo.exe" | Select-Object FullName, Length, LastWriteTime
 
+      - name: Diagnose Windows launch
+        shell: pwsh
+        run: |
+          ./scripts/diagnose-windows-launch.ps1 -Exe "src-tauri/target/release/tomo.exe" 2>&1 |
+            Tee-Object -FilePath diagnose-launch.log
+
       - name: Validate window and tray controls
         shell: pwsh
         run: |
@@ -88,11 +94,13 @@ jobs:
             Tee-Object -FilePath measure-app.log
 
       - name: Upload executable and logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tomo-windows-x64
           path: |
             src-tauri/target/release/tomo.exe
+            diagnose-launch.log
             measure-app.log
             validate-window.log
           retention-days: 14
