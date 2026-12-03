@@ -75,15 +75,21 @@ function Clear-TomoData {
     Start-Sleep -Milliseconds 500
     $dataDir = Join-Path $env:LOCALAPPDATA "com.tomo.study"
     for ($attempt = 0; $attempt -lt 5; $attempt++) {
-        if (-not (Test-Path $dataDir)) { return }
+        if (-not (Test-Path $dataDir)) { break }
         try {
             Remove-Item $dataDir -Recurse -Force -ErrorAction Stop
-            return
+            break
         } catch {
             Start-Sleep -Seconds 1
         }
     }
-    throw "Could not clear $dataDir"
+    if (Test-Path $dataDir) { throw "Could not clear $dataDir" }
+
+    # The native shell remembers the launch visibility outside the WebView
+    # storage. Reset it so a fresh measurement starts in the normal visible
+    # state instead of inheriting a previous hidden-mode run.
+    $visibilityFile = Join-Path $env:APPDATA "com.tomo.study\visibility.txt"
+    Remove-Item $visibilityFile -Force -ErrorAction SilentlyContinue
 }
 
 function Hide-TomoWindow {
@@ -125,9 +131,21 @@ do {
 } while ($handle -eq [IntPtr]::Zero -and -not $process.HasExited -and (Get-Date) -lt $deadline)
 if ($process.HasExited) { throw "App exited during launch" }
 if ($handle -eq [IntPtr]::Zero) { throw "App window did not appear" }
-if (-not [TomoMeasure]::IsWindowVisible($handle)) {
-    throw "App window is not visible; rerun with -Hide to measure the hidden state"
+
+# A cold WebView2 start can take several seconds before the window is shown.
+$visibleDeadline = (Get-Date).AddSeconds(15)
+while (
+    -not [TomoMeasure]::IsWindowVisible($handle) -and
+    -not $process.HasExited -and
+    (Get-Date) -lt $visibleDeadline
+) {
+    Start-Sleep -Milliseconds 300
 }
+if ($process.HasExited) { throw "App exited while waiting for its first paint" }
+if (-not [TomoMeasure]::IsWindowVisible($handle)) {
+    throw "App window did not become visible; rerun with -Hide to measure the hidden state"
+}
+
 [TomoMeasure]::SetForegroundWindow($handle) | Out-Null
 Start-Sleep -Seconds 6
 if ($Hide) { Hide-TomoWindow -Handle $handle }

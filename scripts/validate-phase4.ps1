@@ -63,15 +63,20 @@ function Stop-Tomo {
 
 function Remove-TomoData {
     for ($attempt = 0; $attempt -lt 5; $attempt++) {
-        if (-not (Test-Path $dataDir)) { return }
+        if (-not (Test-Path $dataDir)) { break }
         try {
             Remove-Item $dataDir -Recurse -Force -ErrorAction Stop
-            return
+            break
         } catch {
             Start-Sleep -Seconds 1
         }
     }
-    throw "Could not clear $dataDir"
+    if (Test-Path $dataDir) { throw "Could not clear $dataDir" }
+
+    # Launch visibility is stored by the native shell outside WebView storage.
+    # A previous run may have left the app in a hidden mode.
+    $visibilityFile = Join-Path $env:APPDATA "com.tomo.study\visibility.txt"
+    Remove-Item $visibilityFile -Force -ErrorAction SilentlyContinue
 }
 
 function Start-Tomo {
