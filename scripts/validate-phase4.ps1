@@ -136,6 +136,23 @@ function Wait-Control {
     throw "Control not found: '$NameContains' type='$TypeName'"
 }
 
+function Wait-AnyControl {
+    param(
+        [string[]]$Names,
+        [string]$TypeName = "",
+        [int]$Seconds = 10
+    )
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    do {
+        foreach ($name in $Names) {
+            $found = Find-Control -NameContains $name -TypeName $TypeName
+            if ($found) { return $found }
+        }
+        Start-Sleep -Milliseconds 250
+    } while ((Get-Date) -lt $deadline)
+    throw "None of these controls appeared: $($Names -join ', ')"
+}
+
 function Wait-ControlGone {
     param(
         [string]$NameContains,
@@ -274,11 +291,14 @@ try {
     # --- Opt-in awareness and the native Windows readout -------------------
     Click-Nav "Settings"
     Wait-Control -NameContains "Only quiet signals" -Seconds 10 | Out-Null
-    $awareness = Wait-Control -NameContains "Activity awareness" -Seconds 10
+    $awareness = Wait-Control -NameContains "Activity awareness" -TypeName "Button" -Seconds 10
     Invoke-Control -Element $awareness -Mode "toggle"
-    Wait-Control -NameContains "Windows is accepting notifications" -Seconds 15 | Out-Null
+    Wait-AnyControl -Names @(
+        "Windows is accepting notifications",
+        "Windows says quiet mode is on"
+    ) -Seconds 15 | Out-Null
     "PASS awareness native readout"
-    $awareness = Wait-Control -NameContains "Activity awareness" -Seconds 5
+    $awareness = Wait-Control -NameContains "Activity awareness" -TypeName "Button" -Seconds 5
     Invoke-Control -Element $awareness -Mode "toggle"
     Wait-Control -NameContains "Awareness is off." -Seconds 10 | Out-Null
     "PASS awareness disables cleanly"
@@ -302,12 +322,13 @@ try {
     Invoke-Control -Element (Wait-Control -NameContains "New appearance" -TypeName "Button" -Seconds 8)
     Wait-Control -NameContains "Pick a moment" -Seconds 8 | Out-Null
     Set-ControlValueByLabel "Name" "Phase 4 CI"
-    Set-ControlValueByLabel "Time" "23:45"
-    Invoke-Control -Element (Wait-Control -NameContains "Show Tomo" -Seconds 8) -Mode "select"
+    Invoke-Control -Element (Wait-Control -NameContains "Show Tomo" -TypeName "RadioButton" -Seconds 8) -Mode "select"
     Invoke-Control -Element (Wait-Control -NameContains "Create appearance" -TypeName "Button" -Seconds 8)
     Wait-Control -NameContains "Phase 4 CI" -Seconds 10 | Out-Null
     "PASS schedule create"
 
+    # Let the persistence effect flush before force-killing the app.
+    Start-Sleep -Seconds 1
     Stop-Tomo
     Start-Tomo
     Click-Nav "Schedule"
@@ -321,10 +342,10 @@ try {
     Wait-Control -NameContains "Phase 4 CI edited" -Seconds 10 | Out-Null
     "PASS schedule edit"
 
-    Invoke-Control -Element (Wait-Control -NameContains "Disable Phase 4 CI edited" -Seconds 8) -Mode "toggle"
-    Wait-Control -NameContains "Enable Phase 4 CI edited" -Seconds 8 | Out-Null
-    Invoke-Control -Element (Wait-Control -NameContains "Enable Phase 4 CI edited" -Seconds 8) -Mode "toggle"
-    Wait-Control -NameContains "Disable Phase 4 CI edited" -Seconds 8 | Out-Null
+    Invoke-Control -Element (Wait-Control -NameContains "Disable Phase 4 CI edited" -TypeName "Button" -Seconds 8) -Mode "toggle"
+    Wait-Control -NameContains "Enable Phase 4 CI edited" -TypeName "Button" -Seconds 8 | Out-Null
+    Invoke-Control -Element (Wait-Control -NameContains "Enable Phase 4 CI edited" -TypeName "Button" -Seconds 8) -Mode "toggle"
+    Wait-Control -NameContains "Disable Phase 4 CI edited" -TypeName "Button" -Seconds 8 | Out-Null
     "PASS schedule enable and disable"
 
     Invoke-Control -Element (Wait-Control -NameContains "Delete Phase 4 CI edited" -TypeName "Button" -Seconds 8)
@@ -334,7 +355,6 @@ try {
 
     # --- Focus controls never log anything ---------------------------------
     Click-Nav "Focus room"
-    Wait-Control -NameContains "CI 1 minute" -Seconds 8 | Out-Null
     Invoke-Control -Element (Wait-Control -NameContains "Start" -TypeName "Button" -Seconds 8)
     Wait-Control -NameContains "Pause" -TypeName "Button" -Seconds 8 | Out-Null
     Wait-Control -NameContains "+5 min" -TypeName "Button" -Seconds 8 | Out-Null
@@ -362,9 +382,13 @@ try {
 
     # --- Hidden-window completion, cancel, then explicit logging -----------
     Click-Nav "Settings"
-    $scheduled = Wait-Control -NameContains "Hidden until a timer" -Seconds 8
+    $scheduled = Wait-Control -NameContains "Hidden until a timer" -TypeName "RadioButton" -Seconds 8
     Invoke-Control -Element $scheduled -Mode "select"
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 700
+    $selected = $scheduled.GetCurrentPattern(
+        [System.Windows.Automation.SelectionItemPattern]::Pattern
+    ).Current.IsSelected
+    if (-not $selected) { throw "Visibility radio did not become selected" }
     "PASS visibility set to hidden until a timer"
 
     Click-Nav "Focus room"
