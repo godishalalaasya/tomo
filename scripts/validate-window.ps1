@@ -61,7 +61,20 @@ do {
 } while ($handle -eq [IntPtr]::Zero -and -not $process.HasExited -and (Get-Date) -lt $deadline)
 if ($process.HasExited) { throw "App exited during launch" }
 if ($handle -eq [IntPtr]::Zero) { throw "App window did not appear" }
-Start-Sleep -Milliseconds 1200
+
+# A cold WebView2 start can take several seconds before the frontend calls
+# apply_launch_visibility. Wait for the real window instead of sampling once.
+$visibleDeadline = (Get-Date).AddSeconds(15)
+while (
+    -not [TomoValidate]::IsWindowVisible($handle) -and
+    -not $process.HasExited -and
+    (Get-Date) -lt $visibleDeadline
+) {
+    Start-Sleep -Milliseconds 300
+}
+if (-not [TomoValidate]::IsWindowVisible($handle)) {
+    throw "App window did not become visible"
+}
 
 function Get-Rect {
     $rect = New-Object TomoValidate+RECT
@@ -137,10 +150,13 @@ if ($hIcon -eq [IntPtr]::Zero) {
 $dataDir = Join-Path $env:LOCALAPPDATA "com.tomo.study"
 "data-dir exists=$(Test-Path $dataDir) path=$dataDir"
 
-Invoke-Button "Close Tomo"
-$closed = $process.WaitForExit(5000)
-"close-clicked exited=$closed exitcode=$($process.ExitCode)"
-if (-not $closed) {
-    Stop-Process -Id $process.Id -Force
-    throw "App did not exit after clicking close"
+# The titlebar X hides to the tray by design; quitting is a tray-menu action.
+Invoke-Button "Hide Tomo to tray"
+Start-Sleep -Milliseconds 900
+$hidden = -not [TomoValidate]::IsWindowVisible($handle)
+$alive = -not $process.HasExited
+"hide-to-tray clicked hidden=$hidden process-alive=$alive"
+Stop-Process -Id $process.Id -Force
+if (-not $hidden -or -not $alive) {
+    throw "Titlebar close did not hide the window to the tray"
 }
