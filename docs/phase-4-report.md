@@ -165,8 +165,9 @@ The Phase 4 suites cover:
 
 The core Phase 4 flow was exercised end to end on a native Windows runner by the
 [Windows validation workflow](https://github.com/godishalalaasya/tomo/actions/workflows/windows-validation.yml).
-The job used Windows Server 2025, 4 vCPUs, 16 GB RAM, and the system WebView2
-runtime, built the application natively, and reported
+Run [#47155514966](https://github.com/godishalalaasya/tomo/actions/runs/47155514966)
+used Windows Server 2025, 4 vCPUs of an AMD EPYC 7763, 16 GB RAM, and the system
+WebView2 runtime. It built the application natively and reported
 `PHASE4 WINDOWS VALIDATION PASSED` after 29 PASS checkpoints.
 
 | Check | Result |
@@ -181,18 +182,18 @@ runtime, built the application natively, and reported
 | Extend, pause, resume, and end early leave the study log empty | Pass |
 | Hidden-to-tray timer completion asks for confirmation | Pass |
 | Cancel completion logs nothing; explicit confirmation logs the session | Pass |
-| Visible idle footprint | **77.2 MB** private working set, **0.03%** of all cores |
-| Hidden footprint | **75.7 MB** private working set, **0.08%** of all cores |
+| Visible idle footprint (30 s) | **76.8 MB** private working set, **0.04%** of all cores |
+| Hidden footprint (30 s) | **80.7 MB** private working set, **0.12%** of all cores |
 
-The visible sample is from
-[run 47153978151](https://github.com/godishalalaasya/tomo/actions/runs/47153978151);
-the hidden sample is from the earlier end-to-end
-[run 47130520564](https://github.com/godishalalaasya/tomo/actions/runs/47130520564).
-Both are within the ≤200 MB and ≤0.5% hidden-CPU guardrails.
+Both samples come from the same
+[run 47155514966](https://github.com/godishalalaasya/tomo/actions/runs/47155514966),
+each after a fresh launch. The logs assert `State: visible` with
+`visible=True` and `State: hidden` with `visible=False`. Both are within the
+≤200 MB and ≤0.5% hidden-CPU guardrails.
 
-A native Windows CI build produced `tomo.exe` (Windows x64, portable, unsigned,
-**5,039,616 bytes**), SHA-256
-`0793F11F346DF893D3806EB8320EBF20D7620628C3C5EB5B30916991BEA9E5F0`.
+The native Windows CI build produced `tomo.exe` (Windows x64, portable,
+unsigned, **5,039,616 bytes**), SHA-256
+`abe01b89f7b9fc7e4752171444dfaf19ddbbd3276d32b2334635cd2cddd4dc3b`.
 
 This is a real Windows run, but it is not the i3-1005G1 / 8 GB target named in
 the Definition of Done. The target-hardware performance pass and the remaining
@@ -218,16 +219,17 @@ checklist items below are still open.
 | No session starts without a user action | Pass; schedules only offer presets |
 | No network calls | Pass; no network code added |
 | Window, tray hide, and hidden-to-tray timer confirmation | Pass on native Windows runner |
-| Measured incremental RAM/CPU | Native runner: visible **77.2 MB / 0.03%**, hidden **75.7 MB / 0.08%**; i3 target measurement pending |
+| Measured incremental RAM/CPU | Native runner: visible **76.8 MB / 0.04%**, hidden **80.7 MB / 0.12%**; i3 target measurement pending |
 
 ## Release candidate artifacts
 
 Native Windows CI build:
 
 - `tomo.exe` (Windows x64, portable, unsigned, **5,039,616 bytes**)
-- SHA-256: `0793F11F346DF893D3806EB8320EBF20D7620628C3C5EB5B30916991BEA9E5F0`
-- Built natively on the Windows validation runner with the release profile and
-  `--no-bundle`.
+- SHA-256: `abe01b89f7b9fc7e4752171444dfaf19ddbbd3276d32b2334635cd2cddd4dc3b`
+- Built natively on the Windows validation runner in run
+  [#47155514966](https://github.com/godishalalaasya/tomo/actions/runs/47155514966)
+  with the release profile and `--no-bundle`.
 
 Cross-compiled Linux candidate:
 
@@ -242,7 +244,7 @@ Cross-compiled Linux candidate:
 Run these on the target Windows machine before marking Phase 4 complete:
 
 1. Launch the native Windows `tomo.exe` (5,039,616 bytes, SHA-256
-   `0793F11F346DF893D3806EB8320EBF20D7620628C3C5EB5B30916991BEA9E5F0`) with
+   `abe01b89f7b9fc7e4752171444dfaf19ddbbd3276d32b2334635cd2cddd4dc3b`) with
    existing `v0.5.0` data. Confirm tasks, sessions, path, ranks, looks, and
    settings still load. Confirm the new defaults appear without a fake session
    or schedule. If the final release artifact changes, record its new hash here.

@@ -368,11 +368,13 @@ Phase 4 `v0.6.0` adds one wake timeout for the next scheduled appearance, an
 8-second native presence poll only while awareness is opted in, and a 1-second
 Pomodoro interval only while a phase is running. The Pomodoro advances by real
 elapsed seconds after hidden-window throttling. A native Windows CI runner
-sampled both idle states; its numbers are recorded in the
-[Phase 4 report](./phase-4-report.md) and are **not** i3-1005G1 / 8 GB target
-measurements. Expected overhead on the target remains under 2 MB private working
-set with no measurable idle CPU when awareness is off and no timer is running.
-The target checks and measurement remain pending.
+measured **76.8 MB** private working set at **0.04%** of all cores visible and
+**80.7 MB** at **0.12%** hidden in
+[run 47155514966](https://github.com/godishalalaasya/tomo/actions/runs/47155514966).
+Those are **not** i3-1005G1 / 8 GB target measurements. Expected overhead on the
+target remains under 2 MB private working set with no measurable idle CPU when
+awareness is off and no timer is running. The target checks and measurement
+remain pending.
 
 | Area | Expected impact | Guardrail |
 |---|---|---|

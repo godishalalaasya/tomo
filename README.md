@@ -175,7 +175,7 @@ These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
-| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
+| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); native Windows core flow passes, target validation pending |
 | 5 | Voice | Planned |
 | 6 | Hardening and release | Planned |
 
@@ -241,10 +241,12 @@ Phase 4 `v0.6.0` adds one wake timeout for the next scheduled appearance, an
 8-second native presence poll only while awareness is opted in, and a 1-second
 Pomodoro interval only while a phase is running. The Pomodoro catches up from
 wall-clock time after a hidden window is throttled. A native Windows CI runner
-measured visible and hidden idle states; those results are recorded in the
-[Phase 4 report](docs/phase-4-report.md) and are **not** i3-1005G1 / 8 GB target
-measurements. Expected target overhead remains under 2 MB with no measurable idle
-cost when awareness is off; the target checks are still pending.
+measured **76.8 MB** private working set at **0.04%** of all cores visible and
+**80.7 MB** at **0.12%** hidden, each from a fresh launch in
+[run 47155514966](https://github.com/godishalalaasya/tomo/actions/runs/47155514966).
+Those are runner results, **not** i3-1005G1 / 8 GB target measurements. Expected
+target overhead remains under 2 MB with no measurable idle cost when awareness is
+off; the target checks are still pending.
 
 Performance rules for later phases:
 
@@ -304,8 +306,9 @@ Performance rules for later phases:
 - **v0.6.0 (release candidate)** — Phase 4 rhythm and awareness: custom Pomodoro
   presets, explicit session confirmation, topic-linked sessions, scheduled
   appearances with quiet queueing, opt-in activity awareness, and opt-in break
-  cues. The `v0.6.0` tag and a cross-compiled Windows x64 candidate
-  (`tomo.exe`, 5,038,592 bytes) are in place; the Windows walkthrough and target
+  cues. The `v0.6.0` tag and a native Windows x64 build (`tomo.exe`, 5,039,616
+  bytes) are in place; the core Phase 4 flow and visible/hidden footprint
+  sampling pass on a native Windows runner, while the i3 target walkthrough and
   measurements are pending. See the
   [release notes](docs/release-notes-v0.6.0.md) for the artifact hash.
 

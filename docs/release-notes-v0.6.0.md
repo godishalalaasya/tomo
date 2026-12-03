@@ -60,9 +60,10 @@ when you are away or Windows is quiet, so he stays quiet too.
 - The native Windows run passed window/tray controls, awareness opt-in, custom
   preset save/select, schedule create/restart-persistence/edit/toggle/delete,
   no-penalty focus controls, hidden-to-tray completion confirmation, and the
-  explicit log/cancel paths. It also sampled visible and hidden idle
-  footprints. See the [Phase 4 report](phase-4-report.md) for the check list and
-  numbers.
+  explicit log/cancel paths. It also sampled both idle states from fresh
+  launches: **76.8 MB / 0.04% of all cores** visible and **80.7 MB / 0.12%**
+  hidden. See the [Phase 4 report](phase-4-report.md) for the check list and
+  run link.
 - The i3-1005G1 / 8 GB target-machine walkthrough, OS quiet-mode behavior,
   schedule delivery in every visibility mode, break cues, and target
   performance measurements still need to run on that machine.
@@ -98,11 +99,14 @@ when you are away or Windows is quiet, so he stays quiet too.
 
 ## Artifact
 
-- `tomo.exe` (Windows x64, portable, unsigned, **5,038,592 bytes**)
-- SHA-256: `EA56528EF8E140443B84C7B686DB9CA738F3C5AE5B00634AF43CC040BD6F57E1`
-- Built from the `v0.6.0` sources with the release profile and no bundle. This
-  candidate was cross-compiled on Linux; rebuild natively on Windows for the
-  final artifact and record that hash after the target checklist passes.
+- `tomo.exe` (Windows x64, portable, unsigned, **5,039,616 bytes**)
+- SHA-256: `abe01b89f7b9fc7e4752171444dfaf19ddbbd3276d32b2334635cd2cddd4dc3b`
+- Built from the `v0.6.0` sources on the native Windows validation runner with
+  the release profile and no bundle. See [run
+  47155514966](https://github.com/godishalalaasya/tomo/actions/runs/47155514966).
+- The earlier Linux `cargo-xwin` cross-compile (`5,038,592` bytes, SHA-256
+  `EA56528EF8E140443B84C7B686DB9CA738F3C5AE5B00634AF43CC040BD6F57E1`) remains a
+  build-reproducibility check, not the published artifact.
 
 ## Build
 

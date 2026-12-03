@@ -187,7 +187,8 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   Phase 4 flow (window/tray controls, awareness opt-in, preset save/select,
   schedule create/restart-persistence/edit/toggle/delete, no-penalty focus
   controls, hidden-to-tray completion confirmation, explicit log/cancel) and
-  sampled visible and hidden idle footprints. See the
+  sampled visible and hidden idle footprints (**76.8 MB / 0.04%** visible,
+  **80.7 MB / 0.12%** hidden). See the
   [Phase 4 report](./phase-4-report.md).
 - **Pending target-machine gates:** run the i3-1005G1 / 8 GB candidate and check
   migration from `v0.5.0` data; awareness on/off plus OS quiet mode; schedule
