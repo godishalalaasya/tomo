@@ -106,13 +106,27 @@ function Get-AllControls {
 function Find-Control {
     param(
         [string]$NameContains,
-        [string]$TypeName = ""
+        [string]$TypeName = "",
+        [string[]]$TypeNames = @()
     )
+    $wanted = @()
+    if ($TypeName) { $wanted += $TypeName }
+    $wanted += $TypeNames
     foreach ($element in (Get-AllControls)) {
         try {
             $name = $element.Current.Name
-            if (-not $name -or -not $name.Contains($NameContains)) { continue }
-            if ($TypeName -and $element.Current.ControlType.ProgrammaticName -ne "ControlType.$TypeName") { continue }
+            # CSS uppercases several labels, so match names case-insensitively.
+            if (-not $name -or $name.IndexOf($NameContains, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) {
+                continue
+            }
+            if ($wanted.Count -gt 0) {
+                $controlType = $element.Current.ControlType.ProgrammaticName
+                $matched = $false
+                foreach ($type in $wanted) {
+                    if ($type -and $controlType -eq "ControlType.$type") { $matched = $true; break }
+                }
+                if (-not $matched) { continue }
+            }
             return $element
         } catch {
             continue
@@ -125,11 +139,12 @@ function Wait-Control {
     param(
         [string]$NameContains,
         [string]$TypeName = "",
+        [string[]]$TypeNames = @(),
         [int]$Seconds = 10
     )
     $deadline = (Get-Date).AddSeconds($Seconds)
     do {
-        $found = Find-Control -NameContains $NameContains -TypeName $TypeName
+        $found = Find-Control -NameContains $NameContains -TypeName $TypeName -TypeNames $TypeNames
         if ($found) { return $found }
         Start-Sleep -Milliseconds 250
     } while ((Get-Date) -lt $deadline)
@@ -140,17 +155,41 @@ function Wait-AnyControl {
     param(
         [string[]]$Names,
         [string]$TypeName = "",
+        [string[]]$TypeNames = @(),
         [int]$Seconds = 10
     )
     $deadline = (Get-Date).AddSeconds($Seconds)
     do {
         foreach ($name in $Names) {
-            $found = Find-Control -NameContains $name -TypeName $TypeName
+            $found = Find-Control -NameContains $name -TypeName $TypeName -TypeNames $TypeNames
             if ($found) { return $found }
         }
         Start-Sleep -Milliseconds 250
     } while ((Get-Date) -lt $deadline)
     throw "None of these controls appeared: $($Names -join ', ')"
+}
+
+function Wait-ExactControlCount {
+    param(
+        [string]$Name,
+        [int]$Minimum = 1,
+        [int]$Seconds = 8
+    )
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    do {
+        $count = 0
+        foreach ($element in (Get-AllControls)) {
+            try {
+                $current = $element.Current.Name
+                if ($current -and $current.Equals($Name, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    $count++
+                }
+            } catch { continue }
+        }
+        if ($count -ge $Minimum) { return $count }
+        Start-Sleep -Milliseconds 250
+    } while ((Get-Date) -lt $deadline)
+    throw "Expected at least $Minimum controls named '$Name'"
 }
 
 function Wait-ControlGone {
@@ -213,6 +252,14 @@ function Set-ControlValue {
         if ($pattern.Current.Value -eq $Value) { return }
     } catch { }
 
+    # Number inputs are exposed as Spinner controls with a range value.
+    try {
+        $range = $Element.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern)
+        $range.SetValue([double]$Value)
+        Start-Sleep -Milliseconds 300
+        if ([math]::Round($range.Current.Value) -eq [double]$Value) { return }
+    } catch { }
+
     $Element.SetFocus()
     Start-Sleep -Milliseconds 150
     [System.Windows.Forms.SendKeys]::SendWait("^a")
@@ -224,9 +271,10 @@ function Set-ControlValue {
 function Set-ControlValueByLabel {
     param(
         [string]$Label,
-        [string]$Value
+        [string]$Value,
+        [string[]]$TypeNames = @("Edit")
     )
-    $element = Wait-Control -NameContains $Label -TypeName "Edit" -Seconds 8
+    $element = Wait-Control -NameContains $Label -TypeNames $TypeNames -Seconds 8
     Set-ControlValue -Element $element -Value $Value
     "set '$Label' = '$Value'"
 }
@@ -306,15 +354,16 @@ try {
     # --- A 1-minute preset for the end-to-end timer test --------------------
     Invoke-Control -Element (Wait-Control -NameContains "Add preset" -TypeName "Button" -Seconds 8)
     Wait-Control -NameContains "Save preset" -TypeName "Button" -Seconds 8 | Out-Null
-    Set-ControlValueByLabel "Preset name" "CI 1 minute"
-    Set-ControlValueByLabel "Focus" "1"
-    Set-ControlValueByLabel "Short break" "1"
-    Set-ControlValueByLabel "Long break" "1"
-    Set-ControlValueByLabel "Rounds" "2"
+    Set-ControlValueByLabel "Preset name" "CI 1 minute" -TypeNames @("Edit")
+    Set-ControlValueByLabel "Focus" "1" -TypeNames @("Spinner")
+    Set-ControlValueByLabel "Short break" "1" -TypeNames @("Spinner")
+    Set-ControlValueByLabel "Long break" "1" -TypeNames @("Spinner")
+    Set-ControlValueByLabel "Rounds" "2" -TypeNames @("Spinner")
     Invoke-Control -Element (Wait-Control -NameContains "Save preset" -TypeName "Button" -Seconds 8)
     Wait-Control -NameContains "CI 1 minute" -Seconds 8 | Out-Null
+    Wait-Control -NameContains "1 / 1 / 1" -Seconds 8 | Out-Null
     Invoke-Control -Element (Wait-Control -NameContains "Use" -TypeName "Button" -Seconds 8)
-    Start-Sleep -Milliseconds 500
+    Wait-ExactControlCount -Name "CI 1 minute" -Minimum 2 -Seconds 8 | Out-Null
     "PASS custom preset saved and selected"
 
     # --- Schedule create, restart persistence, edit, toggle, delete --------
