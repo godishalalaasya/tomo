@@ -1,0 +1,98 @@
+name: Windows validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-validation.yml"
+      - "src/**"
+      - "src-tauri/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Policy suites and frontend build
+        run: npm run check
+
+      - name: Build Windows executable
+        run: npm run tauri build -- --no-bundle
+
+      - name: Ensure WebView2 runtime
+        shell: pwsh
+        run: |
+          $keys = @(
+            "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+            "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          )
+          $installed = $false
+          foreach ($key in $keys) {
+            $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
+            if ($entry -and $entry.pv) { $installed = $true; Write-Host "WebView2 $($entry.pv) at $key" }
+          }
+          if (-not $installed) {
+            Write-Host "WebView2 runtime missing; installing the Evergreen bootstrapper."
+            $installer = Join-Path $env:TEMP "MicrosoftEdgeWebview2Setup.exe"
+            Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $installer
+            Start-Process -FilePath $installer -ArgumentList "/silent", "/install" -Wait
+          }
+
+      - name: Record Windows environment
+        shell: pwsh
+        run: |
+          "OS: $((Get-CimInstance Win32_OperatingSystem).Caption) $((Get-CimInstance Win32_OperatingSystem).Version)"
+          "CPU: $((Get-CimInstance Win32_Processor).Name)"
+          "Logical processors: $([Environment]::ProcessorCount)"
+          "RAM: $([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)) GB"
+          "Display: $((Get-CimInstance Win32_VideoController | Select-Object -First 1).Name)"
+          Get-ChildItem "src-tauri\target\release\tomo.exe" | Select-Object FullName, Length, LastWriteTime
+
+      - name: Validate window and tray controls
+        shell: pwsh
+        run: |
+          ./scripts/validate-window.ps1 -Exe "src-tauri/target/release/tomo.exe" 2>&1 |
+            Tee-Object -FilePath validate-window.log
+
+      - name: Measure visible footprint
+        shell: pwsh
+        run: |
+          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 2>&1 |
+            Tee-Object -FilePath measure-app.log
+
+      - name: Upload executable and logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: tomo-windows-x64
+          path: |
+            src-tauri/target/release/tomo.exe
+            measure-app.log
+            validate-window.log
+          retention-days: 14
