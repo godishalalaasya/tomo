@@ -78,8 +78,8 @@ Hiding and showing reuse the same WebView2 browser process.
 
 ## Artifact
 
-- `tomo.exe` (Windows x64, portable, 5,009,920 bytes)
-- SHA-256: `40F654ADDC67AD8DF45D47D2B98CBB6D16E07E70EDDE479F265C45903A8CB3DE`
+- `tomo.exe` (Windows x64, portable, 5,010,432 bytes)
+- SHA-256: `101AD5D946F7790282898BA70753FA3752F0B465A395FA6DF4A6D4849A382822`
 
 See the [Phase 1 report](phase-1-report.md) for full validation details and the
 [roadmap](roadmap.md) for what comes next.
