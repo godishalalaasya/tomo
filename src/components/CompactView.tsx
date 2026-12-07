@@ -15,6 +15,7 @@ export function CompactView({
     timer.remainingSeconds > 0 &&
     timer.remainingSeconds < timer.durationMinutes * 60;
   const active = timer.running || paused;
+  const onBreak = timer.phase !== "focus";
 
   return (
     <div className="compact-stage">
@@ -27,18 +28,34 @@ export function CompactView({
         title="Wake Tomo"
       >
         <AnimationAdapter
-          mood={timer.running ? "encouraging" : paused ? "thinking" : "idle"}
+          mood={
+            timer.running
+              ? onBreak
+                ? "happy"
+                : "encouraging"
+              : paused
+                ? "thinking"
+                : "idle"
+          }
         />
       </button>
 
       <div className="compact-stage__status">
         <span className="eyebrow">
-          {timer.running ? "FOCUSING" : paused ? "PAUSED" : "TOMO"}
+          {timer.running
+            ? onBreak
+              ? "BREAKING"
+              : "FOCUSING"
+            : paused
+              ? "PAUSED"
+              : "TOMO"}
         </span>
         <strong>{active ? formatClock(timer.remainingSeconds) : "Right here."}</strong>
         <small>
           {timer.running
-            ? "Boar at your back."
+            ? onBreak
+              ? "Water. Shoulders down."
+              : "Boar at your back."
             : paused
               ? "Catch your breath."
               : "Call me when you're ready."}

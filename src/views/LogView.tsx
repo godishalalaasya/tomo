@@ -90,7 +90,14 @@ export function LogView({
               <div key={session.id} className="log-table__row">
                 <span className="log-table__title">
                   <span className="session-chip__dot" />
-                  {session.label || "Focus session"}
+                  <span>
+                    {session.label || "Focus session"}
+                    {session.topicTitle ? (
+                      <small className="log-table__topic">
+                        {session.topicTitle}
+                      </small>
+                    ) : null}
+                  </span>
                 </span>
                 <span>{formatSessionDate(session.date)}</span>
                 <span>{formatSessionTime(session.date)}</span>

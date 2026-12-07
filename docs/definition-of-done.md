@@ -164,23 +164,38 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   memory impact. See the [Phase 3 report](./phase-3-report.md); no performance
   numbers are claimed until they run.
 
-### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro
+### Phase 4 — Activity awareness, scheduled appearances, and custom Pomodoro (implemented in `v0.6.0`; target validation pending)
 
 - Activity awareness off by default and behind a clear opt-in; only
-  suppression/presence signals; disabling it removes all effects; no progress
-  awards.
-- Scheduled appearances can be created, edited, enabled, and deleted; they obey
-  visibility mode, quiet hours, DND, focus, fullscreen, and notification budget;
-  skipped appearances do not replay as a pile-up.
+  suppression/presence signals (foreground fullscreen, Windows DND state, system
+  idle seconds); disabling it removes all effects; no progress awards.
+- Awareness polling is bounded to 20 seconds, runs only while the setting is on
+  and the window is visible, and scheduled appearances take one fresh snapshot
+  instead of starting another loop.
+- Scheduled appearances can be created, edited, enabled, disabled, and deleted;
+  they obey visibility mode, quiet hours, DND, focus, compact mode, fullscreen,
+  and notification budget; occurrences older than two minutes are dropped and
+  never replayed as a pile-up.
+- "Only when I call him" mode queues a quiet in-app note and never self-shows.
 - Custom Pomodoro: editable focus, short break, long break, and rounds; save,
-  rename, and delete presets with classic 25/5 shipped; pause, extend, skip
-  break, and end early have no penalty.
+  rename, and delete up to 12 presets with classic 25/5 shipped as a fixed
+  fallback; pause, extend, skip, and end early have no penalty.
+- Wall-clock deadlines prevent drift; the 1 Hz ticker runs only during an active
+  phase.
 - Auto-start of the next phase is an explicit setting, off by default; no
   session starts without user action.
-- Sessions link to a path topic and are logged only after user confirmation.
+- Sessions link to a current path topic and are logged only after user
+  confirmation; canceling leaves no session record.
 - Break suggestions from Tomo, optional gentle sound or bubble, both opt-in and
   suppressed by quiet hours/DND/reduced motion.
-- Measured incremental RAM/CPU.
+- Schedule model: 14/14 checks (`npm run test:schedule`); Pomodoro model: 9/9
+  checks (`npm run test:pomodoro`); production build and Windows `cargo check`
+  pass.
+- **Pending target-machine gates:** Windows restart/persistence walkthrough, live
+  schedule firing across a hidden/visible restart, interactive DND/fullscreen/
+  quiet-hours suppression check, and measured incremental RAM/CPU. See the
+  [Phase 4 report](./phase-4-report.md); no performance numbers are claimed
+  until they run.
 
 ### Phase 5 — Voice
 

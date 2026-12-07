@@ -3648,3 +3648,520 @@ select:focus-visible {
     transition: none !important;
   }
 }
+
+/* Phase 4 - awareness, schedules, and Pomodoro */
+
+.schedule-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 11px 13px;
+  background: rgba(78, 201, 176, 0.08);
+  border: 1px solid rgba(78, 201, 176, 0.3);
+  border-radius: 10px;
+}
+
+.schedule-notice.is-quiet {
+  background: rgba(216, 178, 106, 0.07);
+  border-color: rgba(216, 178, 106, 0.34);
+}
+
+.schedule-notice__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  background: var(--teal);
+  border-radius: 50%;
+  box-shadow: 0 0 9px rgba(78, 201, 176, 0.55);
+}
+
+.schedule-notice.is-quiet .schedule-notice__dot {
+  background: var(--gold);
+  box-shadow: 0 0 9px rgba(216, 178, 106, 0.4);
+}
+
+.schedule-notice__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.schedule-notice__copy strong {
+  display: block;
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.schedule-notice__copy p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.schedule-notice__actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.break-bubble {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: min(330px, calc(100vw - 48px));
+  padding: 12px 13px;
+  background: rgba(18, 25, 37, 0.97);
+  border: 1px solid rgba(216, 178, 106, 0.34);
+  border-radius: 11px;
+  box-shadow: var(--shadow);
+  animation: toast-in 250ms ease both;
+}
+
+.break-bubble__mark {
+  display: grid;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--teal);
+  background: rgba(78, 201, 176, 0.1);
+  border-radius: 8px;
+  place-items: center;
+}
+
+.break-bubble > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.break-bubble strong {
+  display: block;
+  color: var(--cream);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.break-bubble p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.pomodoro-preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+
+.pomodoro-preset {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  color: var(--cream);
+  text-align: left;
+  background: rgba(11, 14, 20, 0.38);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.pomodoro-preset:hover {
+  border-color: var(--line-strong);
+}
+
+.pomodoro-preset.is-active {
+  background: rgba(78, 201, 176, 0.07);
+  border-color: rgba(78, 201, 176, 0.36);
+}
+
+.pomodoro-preset__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--faint);
+  border-radius: 50%;
+}
+
+.pomodoro-preset.is-active .pomodoro-preset__dot {
+  background: var(--teal);
+  box-shadow: 0 0 8px rgba(78, 201, 176, 0.55);
+}
+
+.pomodoro-preset strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pomodoro-preset small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+}
+
+.pomodoro-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: rgba(11, 14, 20, 0.32);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.pomodoro-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pomodoro-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 8.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pomodoro-field--wide {
+  flex: 1 1 100%;
+}
+
+.pomodoro-field input,
+.pomodoro-field select,
+.focus-preset-select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  color: var(--cream);
+  font-size: 11px;
+  letter-spacing: normal;
+  text-transform: none;
+  background: rgba(11, 14, 20, 0.5);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  outline: none;
+}
+
+.pomodoro-field input:focus,
+.pomodoro-field select:focus,
+.focus-preset-select:focus {
+  border-color: rgba(216, 178, 106, 0.4);
+}
+
+.pomodoro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toggle--small {
+  width: 32px;
+  height: 19px;
+}
+
+.toggle--small span {
+  width: 13px;
+  height: 13px;
+}
+
+.toggle--small.is-on span {
+  transform: translateX(13px);
+}
+
+.schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 12px 0 16px;
+}
+
+.schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  background: rgba(11, 14, 20, 0.34);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.schedule-row.is-disabled {
+  opacity: 0.55;
+}
+
+.schedule-row__time {
+  flex: none;
+  min-width: 44px;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.schedule-row__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.schedule-row__body strong {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-row__body small {
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-row__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.schedule-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.schedule-form__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.schedule-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.weekday-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.weekday-picker button {
+  min-width: 38px;
+  padding: 5px 7px;
+  color: var(--muted);
+  font-size: 9px;
+  background: rgba(11, 14, 20, 0.4);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.weekday-picker button.is-active {
+  color: var(--ink);
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.schedule-enabled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.schedule-enabled input {
+  accent-color: var(--teal);
+}
+
+.awareness-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.awareness-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  background: rgba(11, 14, 20, 0.34);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.awareness-stat span {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.awareness-stat strong {
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.focus-pomodoro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.focus-preset-select {
+  width: auto;
+  max-width: 230px;
+}
+
+.intention-field select {
+  padding: 11px 12px;
+  color: var(--cream);
+  font-size: 11.5px;
+  background: rgba(11, 14, 20, 0.5);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  outline: none;
+}
+
+.intention-field select:focus {
+  border-color: rgba(216, 178, 106, 0.4);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  padding: 24px;
+  background: rgba(4, 7, 12, 0.72);
+  backdrop-filter: blur(3px);
+  place-items: center;
+}
+
+.session-modal {
+  width: min(440px, 100%);
+  padding: 26px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.session-modal__mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 14px;
+  color: var(--teal);
+  background: rgba(78, 201, 176, 0.1);
+  border-radius: 10px;
+  place-items: center;
+}
+
+.session-modal h2 {
+  margin: 7px 0 8px;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 600;
+}
+
+.session-modal p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.session-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1040px) {
+  .pomodoro-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .awareness-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .schedule-row {
+    flex-wrap: wrap;
+  }
+
+  .schedule-row__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .focus-preset-select {
+    max-width: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .break-bubble,
+  .schedule-notice {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .focus-pomodoro-actions .button,
+  .pomodoro-actions .button {
+    flex: 1 1 auto;
+  }
+}
+
+.log-table__topic {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+}

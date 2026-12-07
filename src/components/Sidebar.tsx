@@ -81,7 +81,9 @@ export function Sidebar({
             <span>
               <strong>
                 {timer.running
-                  ? "IN THE ZONE"
+                  ? timer.phase === "focus"
+                    ? "IN THE ZONE"
+                    : "ON BREAK"
                   : paused
                     ? "Holding the line"
                     : "Boar at your back"}
@@ -103,8 +105,8 @@ export function Sidebar({
           </button>
         </div>
         <div className="sidebar__signature">
-          <span>Tomo v0.5.0</span>
-          <span>Phase 3</span>
+          <span>Tomo v0.6.0</span>
+          <span>Phase 4</span>
         </div>
       </div>
     </aside>

@@ -66,6 +66,7 @@ export function TodayView({
     !timer.running &&
     timer.remainingSeconds > 0 &&
     timer.remainingSeconds < timer.durationMinutes * 60;
+  const onBreak = timer.phase !== "focus";
   const domainCounts = pathSubjects.slice(0, 6).map((subject) => ({
     domain: subject.title,
     accent: subject.accent,
@@ -139,7 +140,13 @@ export function TodayView({
               <span
                 className={`live-pill ${timer.running ? "is-live" : timerPaused ? "is-paused" : ""}`}
               >
-                {timer.running ? "LIVE" : timerPaused ? "PAUSED" : "READY"}
+                {timer.running
+                  ? onBreak
+                    ? "BREAK"
+                    : "LIVE"
+                  : timerPaused
+                    ? "PAUSED"
+                    : "READY"}
               </span>
             </div>
             <FocusTimer timer={timer} variant="compact" />

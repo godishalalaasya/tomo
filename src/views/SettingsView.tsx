@@ -1,5 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Settings, VisibilityMode } from "../types";
+import type { PomodoroConfig } from "../pomodoro/model";
+import type { ScheduleEntry } from "../schedule/model";
+import type { ActivitySnapshot } from "../lib/desktop";
 import { formatMinutes } from "../lib/format";
 import {
   formatHotkey,
@@ -14,8 +17,10 @@ import {
 import type { StuntId } from "../stunts/types";
 import { BoarMark } from "../components/BoarMark";
 import { Icon } from "../components/Icon";
-
-const durations = [25, 45, 60];
+import { Toggle } from "../components/Toggle";
+import { PomodoroSettings } from "../components/PomodoroSettings";
+import { ScheduleSettings } from "../components/ScheduleSettings";
+import { AwarenessSettings } from "../components/AwarenessSettings";
 
 const visibilityModes: { id: VisibilityMode; label: string; description: string }[] = [
   {
@@ -35,54 +40,32 @@ const visibilityModes: { id: VisibilityMode; label: string; description: string 
   },
 ];
 
-function Toggle({
-  checked,
-  onChange,
-  label,
-  description,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-  description: string;
-}) {
-  return (
-    <label className="setting-row setting-row--toggle">
-      <span>
-        <strong>{label}</strong>
-        <small>{description}</small>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        className={`toggle ${checked ? "is-on" : ""}`}
-        onClick={() => onChange(!checked)}
-      >
-        <span />
-      </button>
-    </label>
-  );
-}
-
 export function SettingsView({
   settings,
   budgetSpent,
+  pomodoro,
+  schedules,
+  awareness,
   onChange,
   onClearData,
-  onFocusMinutesChange,
   onHotkeyChange,
   onPreviewStunt,
   onQuit,
+  onPomodoroChange,
+  onSchedulesChange,
 }: {
   settings: Settings;
   budgetSpent: number;
+  pomodoro: PomodoroConfig;
+  schedules: ScheduleEntry[];
+  awareness: ActivitySnapshot | null;
   onChange: (patch: Partial<Settings>) => void;
   onClearData: () => void;
-  onFocusMinutesChange: (minutes: number) => void;
   onHotkeyChange: (hotkey: string) => Promise<string | null>;
   onPreviewStunt: (stunt: StuntId) => void;
   onQuit: () => void;
+  onPomodoroChange: (next: PomodoroConfig) => void;
+  onSchedulesChange: (next: ScheduleEntry[]) => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -237,28 +220,9 @@ export function SettingsView({
           <div className="panel__header">
             <div>
               <span className="eyebrow">FOCUS</span>
-              <h2>Session defaults</h2>
+              <h2>Daily target</h2>
             </div>
             <Icon name="target" size={18} className="panel__spark" />
-          </div>
-
-          <div className="setting-row">
-            <span>
-              <strong>Focus length</strong>
-              <small>How long a single session should run.</small>
-            </span>
-            <div className="segmented">
-              {durations.map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  className={settings.focusMinutes === minutes ? "is-active" : ""}
-                  onClick={() => onFocusMinutesChange(minutes)}
-                >
-                  {minutes}m
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="setting-row setting-row--column">
@@ -289,6 +253,19 @@ export function SettingsView({
             </div>
           </div>
         </section>
+
+        <PomodoroSettings
+          config={pomodoro}
+          settings={settings}
+          onConfigChange={onPomodoroChange}
+          onSettingsChange={onChange}
+        />
+
+        <ScheduleSettings
+          schedules={schedules}
+          presets={pomodoro.presets}
+          onSchedulesChange={onSchedulesChange}
+        />
 
         <section className="panel settings-panel">
           <div className="panel__header">
@@ -340,8 +317,8 @@ export function SettingsView({
               <span>
                 <strong>Proactive budget</strong>
                 <small>
-                  Long-idle stunts per day. Wins you trigger yourself always
-                  get their moment.
+                  Long-idle stunts and scheduled appearances per day. Wins you
+                  trigger yourself always get their moment.
                 </small>
               </span>
               <span className="setting-value">{settings.stuntBudget}</span>
@@ -461,6 +438,12 @@ export function SettingsView({
           </div>
         </section>
 
+        <AwarenessSettings
+          settings={settings}
+          snapshot={awareness}
+          onChange={onChange}
+        />
+
         <section className="panel settings-panel">
           <div className="panel__header">
             <div>
@@ -522,11 +505,12 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.5.0</h2>
+            <h2>Tomo v0.6.0</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
-              Phase 3 adds an editable study path, explicit progress updates,
-              ranks, original looks, per-change suggestion approval, and undo.
+              Phase 4 adds opt-in activity awareness, scheduled appearances,
+              custom Pomodoro presets, topic-linked sessions, and confirmation
+              before logging.
             </p>
             <div className="about-panel__meta">
               <span>Original character</span>

@@ -17,11 +17,19 @@ export function FocusTimer({
     !timer.running &&
     timer.remainingSeconds > 0 &&
     timer.remainingSeconds < fullSeconds;
+  const phaseLabel =
+    timer.phase === "short-break"
+      ? "short break"
+      : timer.phase === "long-break"
+        ? "long break"
+        : "focus";
   const stateLabel = timer.running
-    ? "focusing"
+    ? phaseLabel
     : paused
       ? "paused"
-      : `${timer.durationMinutes} min`;
+      : timer.phase === "focus"
+        ? `${timer.durationMinutes} min`
+        : phaseLabel;
 
   return (
     <div className={`focus-timer focus-timer--${variant}`}>
@@ -53,7 +61,9 @@ export function FocusTimer({
           {timer.running
             ? "Pause"
             : timer.remainingSeconds === fullSeconds
-              ? "Start"
+              ? timer.phase === "focus"
+                ? "Start"
+                : "Start break"
               : "Resume"}
         </button>
         <button

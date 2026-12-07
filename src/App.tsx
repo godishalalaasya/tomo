@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { CompactView } from "./components/CompactView";
+import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { StuntOverlay } from "./components/StuntOverlay";
 import { TitleBar } from "./components/TitleBar";
 import { WindowResize } from "./components/WindowResize";
 import {
+  activitySnapshot,
   applyLaunchVisibility,
   COMPACT_EVENT,
   errorMessage,
+  foregroundIsFullscreen,
   quitTomo,
   setCompactWindow,
   setSummonHotkey,
@@ -24,11 +27,13 @@ import {
   makeId,
 } from "./lib/format";
 import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
+import { playBreakChime } from "./lib/sound";
 import { inTauri } from "./lib/tauri";
-import { useFocusTimer } from "./lib/useFocusTimer";
+import { useActivityAwareness } from "./lib/useActivityAwareness";
 import { useIdleAnimation } from "./lib/useIdleAnimation";
 import { useLongIdle } from "./lib/useLongIdle";
 import { usePersistentState } from "./lib/usePersistentState";
+import { useScheduledAppearances } from "./lib/useScheduledAppearances";
 import { useStuntBudget } from "./lib/useStuntBudget";
 import { useWindowDragRelease } from "./lib/useWindowDragRelease";
 import * as pathModel from "./path/model";
@@ -39,13 +44,29 @@ import type {
   StudyPath,
 } from "./path/model";
 import {
+  CLASSIC_PRESET,
+  DEFAULT_POMODORO_CONFIG,
+  getActivePreset,
+  normalizePomodoroConfig,
+  type PomodoroConfig,
+} from "./pomodoro/model";
+import { usePomodoro } from "./pomodoro/usePomodoro";
+import {
+  isOccurrenceDue,
+  normalizeSchedules,
+  occurrenceKey,
+  type ScheduleEntry,
+} from "./schedule/model";
+import {
   DEFAULT_QUIET_HOURS_END,
   DEFAULT_QUIET_HOURS_START,
   DEFAULT_STUNT_BUDGET,
   DEFAULT_STUNT_FREQUENCY,
   idleDelayMs,
+  isWithinQuietHours,
 } from "./stunts/policy";
 import { useStuntDirector } from "./stunts/useStuntDirector";
+import { SessionConfirm, type PendingSession } from "./components/SessionConfirm";
 import type { Settings, StudySession, Task, View } from "./types";
 import { FocusView } from "./views/FocusView";
 import { LogView } from "./views/LogView";
@@ -61,6 +82,33 @@ type PathUndoEntry = {
   label: string;
 };
 
+type ScheduleNotice = {
+  title: string;
+  message: string;
+  presetId?: string;
+  quiet: boolean;
+};
+
+/**
+ * Phase 4 replaces the old single focus length with presets. If a user had
+ * already chosen a non-classic length, carry it into one editable preset
+ * instead of silently snapping back to 25 minutes.
+ */
+function initialPomodoroConfig(focusMinutes: number): PomodoroConfig {
+  const focus = Math.min(180, Math.max(1, Math.round(focusMinutes)));
+  if (focus === CLASSIC_PRESET.focusMinutes) return DEFAULT_POMODORO_CONFIG;
+  const migrated = {
+    ...CLASSIC_PRESET,
+    id: "preset-migrated",
+    name: `${focus}-minute focus`,
+    focusMinutes: focus,
+  };
+  return {
+    activePresetId: migrated.id,
+    presets: [{ ...CLASSIC_PRESET }, migrated],
+  };
+}
+
 const defaultSettings: Settings = {
   focusMinutes: 25,
   dailyGoal: 90,
@@ -73,6 +121,10 @@ const defaultSettings: Settings = {
   quietHoursStart: DEFAULT_QUIET_HOURS_START,
   quietHoursEnd: DEFAULT_QUIET_HOURS_END,
   doNotDisturb: false,
+  activityAwareness: false,
+  pomodoroAutoStart: false,
+  breakSoundEnabled: false,
+  breakBubbleEnabled: false,
 };
 
 function numberInRange(value: unknown, fallback: number, min: number, max: number) {
@@ -124,6 +176,10 @@ function normalizeSettings(value: unknown): Settings {
     ),
     quietHoursEnd: timeValue(raw.quietHoursEnd, DEFAULT_QUIET_HOURS_END),
     doNotDisturb: raw.doNotDisturb === true,
+    activityAwareness: raw.activityAwareness === true,
+    pomodoroAutoStart: raw.pomodoroAutoStart === true,
+    breakSoundEnabled: raw.breakSoundEnabled === true,
+    breakBubbleEnabled: raw.breakBubbleEnabled === true,
   };
 }
 
@@ -170,9 +226,27 @@ function App() {
     pathModel.DEFAULT_GROWTH,
     pathModel.normalizeGrowth,
   );
+  const [pomodoro, setPomodoro] = usePersistentState<PomodoroConfig>(
+    "tomo.pomodoro.v1",
+    initialPomodoroConfig(settings.focusMinutes),
+    normalizePomodoroConfig,
+  );
+  const [schedules, setSchedules] = usePersistentState<ScheduleEntry[]>(
+    "tomo.schedules.v1",
+    [],
+    normalizeSchedules,
+  );
   const [suggestions, setSuggestions] = useState<PathSuggestion[]>([]);
   const [undoStack, setUndoStack] = useState<PathUndoEntry[]>([]);
   const [intention, setIntention] = useState("");
+  const [focusTopicId, setFocusTopicId] = useState("");
+  const [pendingSession, setPendingSession] = useState<PendingSession | null>(
+    null,
+  );
+  const [scheduleNotice, setScheduleNotice] = useState<ScheduleNotice | null>(
+    null,
+  );
+  const [breakBubble, setBreakBubble] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [systemReducedMotion, setSystemReducedMotion] = useState(false);
   const [windowVisible, setWindowVisible] = useState(() => !inTauri());
@@ -184,7 +258,11 @@ function App() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const budget = useStuntBudget();
+  const { snapshot: awareness } = useActivityAwareness(
+    settings.activityAwareness,
+  );
   const directorRef = useRef<ReturnType<typeof useStuntDirector> | null>(null);
+  const activePreset = getActivePreset(pomodoro);
 
   const reduceMotion = settings.reducedMotion || systemReducedMotion;
   const { breathing, blinking } = useIdleAnimation(!reduceMotion && windowVisible);
@@ -270,53 +348,135 @@ function App() {
     };
   }, [setSettings]);
 
-  const addSession = useCallback(
+  // A logged session is the Phase 1 "timer" appearance. It must never wake
+  // Tomo when the user chose "Only when I call him".
+  const celebrateSession = useCallback(() => {
+    const playVictory = () => {
+      void directorRef.current?.play("session");
+    };
+    const scheduleVictory = () => {
+      if (sessionStuntTimer.current !== null) {
+        window.clearTimeout(sessionStuntTimer.current);
+      }
+      sessionStuntTimer.current = window.setTimeout(() => {
+        sessionStuntTimer.current = null;
+        playVictory();
+      }, 350);
+    };
+    if (settings.visibilityMode !== "summon") {
+      void summonWindow(false)
+        .then(scheduleVictory)
+        .catch((error) => setToast(errorMessage(error)));
+    } else {
+      scheduleVictory();
+    }
+  }, [settings.visibilityMode]);
+
+  const handleFocusComplete = useCallback(
     (minutes: number) => {
+      setPendingSession({
+        minutes,
+        label: intention.trim() || "Focus session",
+        topicId: focusTopicId,
+      });
+      setToast("Round complete. Log it?");
+    },
+    [focusTopicId, intention],
+  );
+
+  const confirmSession = useCallback(
+    (topicId: string) => {
+      const pending = pendingSession;
+      if (!pending) return;
+
+      const subject = studyPath.subjects.find((item) =>
+        item.topics.some((topic) => topic.id === topicId),
+      );
+      const topic = subject?.topics.find((item) => item.id === topicId);
       const session: StudySession = {
         id: makeId("session"),
         date: new Date().toISOString(),
-        minutes,
-        label: intention.trim() || "Focus session",
+        minutes: pending.minutes,
+        label: pending.label,
+        ...(subject && topic
+          ? { topicId: topic.id, topicTitle: `${subject.title} · ${topic.title}` }
+          : {}),
       };
-      setSessions((current) => [session, ...current]);
-      setToast(`Victory logged · ${minutes} minutes. Tomo is bragging.`);
 
-      // A finished session is the Phase 1 "timer" appearance. It must never
-      // wake Tomo when the user chose "Only when I call him".
-      const playVictory = () => {
-        void directorRef.current?.play("session");
-      };
-      // The timer still reports "running" for the rest of this effect. Delay
-      // the stunt until React has cleared that state, otherwise the focus
-      // suppression check would silently eat every session celebration.
-      const scheduleVictory = () => {
-        if (sessionStuntTimer.current !== null) {
-          window.clearTimeout(sessionStuntTimer.current);
-        }
-        sessionStuntTimer.current = window.setTimeout(() => {
-          sessionStuntTimer.current = null;
-          playVictory();
-        }, 350);
-      };
-      if (settings.visibilityMode !== "summon") {
-        void summonWindow(false)
-          // Give the visibility/compact events time to reach React before the
-          // director checks whether the window may show a stunt.
-          .then(scheduleVictory)
-          .catch((error) => setToast(errorMessage(error)));
-      } else {
-        scheduleVictory();
-      }
+      setSessions((current) => [session, ...current]);
+      setPendingSession(null);
+      setIntention("");
+      setFocusTopicId("");
+      setToast(
+        `Victory logged · ${pending.minutes} minutes. Tomo is bragging.`,
+      );
+      celebrateSession();
     },
-    [intention, setSessions, settings.visibilityMode],
+    [celebrateSession, pendingSession, setSessions, studyPath],
   );
 
-  const timer = useFocusTimer(settings.focusMinutes, addSession);
+  const cancelSession = useCallback(() => {
+    setPendingSession(null);
+    setToast("No session logged. Nothing lost, no penalty.");
+  }, []);
+
+  const handleBreakComplete = useCallback(
+    (phase: "focus" | "short-break" | "long-break") => {
+      setToast(
+        phase === "long-break"
+          ? "Long break done. The next round is yours to start."
+          : "Break's over. Start the next round when you're ready.",
+      );
+    },
+    [],
+  );
+
+  const handlePhaseChange = useCallback(
+    (
+      phase: "focus" | "short-break" | "long-break",
+      automatic: boolean,
+    ) => {
+      // A skipped phase is not a completed round; never cue a break for it.
+      if (!automatic || phase === "focus") return;
+      const current = settingsRef.current;
+      if (current.doNotDisturb) return;
+      if (reduceMotion) return;
+      if (current.activityAwareness && awareness?.osDnd) return;
+      if (
+        isWithinQuietHours(
+          new Date(),
+          current.quietHoursEnabled,
+          current.quietHoursStart,
+          current.quietHoursEnd,
+        )
+      ) {
+        return;
+      }
+      if (current.breakBubbleEnabled) {
+        setBreakBubble(
+          phase === "long-break"
+            ? "Long break. Walk away, drink something, and let your shoulders drop."
+            : "Break time. Water, one slow breath, then back at it.",
+        );
+      }
+      if (current.breakSoundEnabled) playBreakChime();
+    },
+    [awareness, reduceMotion],
+  );
+
+  const timer = usePomodoro({
+    preset: activePreset,
+    autoStart: settings.pomodoroAutoStart,
+    onFocusComplete: handleFocusComplete,
+    onBreakComplete: handleBreakComplete,
+    onPhaseChange: handlePhaseChange,
+  });
   const timerPaused =
     !timer.running &&
     timer.remainingSeconds > 0 &&
     timer.remainingSeconds < timer.durationMinutes * 60;
-  const focusActive = timer.running || timerPaused;
+  const focusActive =
+    timer.phase === "focus" && (timer.running || timerPaused);
 
   const director = useStuntDirector({
     settings,
@@ -324,6 +484,7 @@ function App() {
     windowVisible,
     compact,
     reduceMotion,
+    osDnd: settings.activityAwareness && Boolean(awareness?.osDnd),
     budgetSpent: budget.spent,
     onSpendBudget: budget.spend,
   });
@@ -347,9 +508,111 @@ function App() {
       budget.spent < settings.stuntBudget,
     idleDelayMs(settings.stuntFrequency),
     () => {
+      if (
+        settings.activityAwareness &&
+        awareness &&
+        awareness.idleSeconds >= 10 * 60
+      ) {
+        return;
+      }
       void director.play("idle");
     },
   );
+
+  async function handleScheduleDue(entry: ScheduleEntry) {
+    const now = new Date();
+
+    // Mark every occurrence in this grace window as handled before any await.
+    // One late wake-up can never replay a stack of alerts.
+    setSchedules((current) =>
+      current.map((item) =>
+        item.enabled && isOccurrenceDue(item, now)
+          ? { ...item, lastFiredKey: occurrenceKey(item, now) }
+          : item,
+      ),
+    );
+
+    const current = settingsRef.current;
+    const preset =
+      entry.action === "preset"
+        ? pomodoro.presets.find((item) => item.id === entry.presetId)
+        : undefined;
+    const message =
+      entry.action === "show"
+        ? "Tomo is on the training ground."
+        : entry.action === "preset"
+          ? `Preset ready: ${preset?.name ?? "your saved preset"}. Start it when you're ready.`
+          : entry.message;
+
+    // Summon-only users get a quiet note, never a self-appearing character.
+    if (current.visibilityMode === "summon") {
+      setScheduleNotice({
+        title: entry.label,
+        message,
+        presetId: entry.action === "preset" ? entry.presetId : undefined,
+        quiet: true,
+      });
+      return;
+    }
+
+    if (compact) return;
+    if (timer.phase === "focus" && (timer.running || timerPaused)) return;
+    if (current.doNotDisturb) return;
+    if (
+      isWithinQuietHours(
+        now,
+        current.quietHoursEnabled,
+        current.quietHoursStart,
+        current.quietHoursEnd,
+      )
+    ) {
+      return;
+    }
+    if (budget.spent >= current.stuntBudget) return;
+
+    try {
+      if (await foregroundIsFullscreen()) return;
+      if (current.activityAwareness) {
+        const fresh = await activitySnapshot();
+        if (
+          fresh &&
+          (fresh.osDnd || fresh.fullscreen || fresh.idleSeconds >= 10 * 60)
+        ) {
+          return;
+        }
+      }
+    } catch {
+      return;
+    }
+
+    budget.spend();
+    setScheduleNotice({
+      title: entry.label,
+      message,
+      presetId: entry.action === "preset" ? entry.presetId : undefined,
+      quiet: false,
+    });
+    setToast(entry.label);
+    if (!windowVisible) {
+      try {
+        await summonWindow(false);
+        playEntranceRef.current();
+      } catch (error) {
+        setToast(errorMessage(error));
+      }
+    }
+  }
+
+  useScheduledAppearances({
+    schedules,
+    onDue: handleScheduleDue,
+  });
+
+  useEffect(() => {
+    if (!breakBubble) return;
+    const id = window.setTimeout(() => setBreakBubble(null), 12_000);
+    return () => window.clearTimeout(id);
+  }, [breakBubble]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -358,6 +621,14 @@ function App() {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+
+  useEffect(() => {
+    if (settings.focusMinutes === activePreset.focusMinutes) return;
+    setSettings((current) => ({
+      ...current,
+      focusMinutes: activePreset.focusMinutes,
+    }));
+  }, [activePreset.focusMinutes, setSettings, settings.focusMinutes]);
 
   useEffect(() => {
     if (!toast) return;
@@ -398,6 +669,18 @@ function App() {
   const todayFocus = todaySessions.reduce(
     (total, session) => total + session.minutes,
     0,
+  );
+  const focusTopics = useMemo(
+    () =>
+      studyPath.subjects.flatMap((subject) =>
+        subject.topics
+          .filter((topic) => topic.status !== "done")
+          .map((topic) => ({
+            id: topic.id,
+            label: `${subject.title} · ${topic.title}`,
+          })),
+      ),
+    [studyPath],
   );
   const pathPoints = pathModel.completionPoints(studyPath);
   const activeLook = pathModel.isLookUnlocked(growth.activeLook, pathPoints)
@@ -695,9 +978,40 @@ function App() {
     }
   }
 
-  function updateFocusMinutes(minutes: number) {
-    updateSettings({ focusMinutes: minutes });
-    timer.setDurationMinutes(minutes);
+  function updatePomodoroConfig(next: PomodoroConfig) {
+    setPomodoro(next);
+    const preset = getActivePreset(next);
+    if (preset.focusMinutes !== settings.focusMinutes) {
+      updateSettings({ focusMinutes: preset.focusMinutes });
+    }
+  }
+
+  function selectPomodoroPreset(id: string) {
+    const preset = pomodoro.presets.find((item) => item.id === id);
+    if (!preset) return;
+    updatePomodoroConfig({ ...pomodoro, activePresetId: id });
+  }
+
+  function skipPhase() {
+    const wasFocus = timer.phase === "focus";
+    timer.skip();
+    setToast(
+      wasFocus
+        ? "Focus skipped. No penalty, no lost round."
+        : "Break skipped. Back to it when you're ready.",
+    );
+  }
+
+  function endEarly() {
+    const fullSeconds = timer.durationMinutes * 60;
+    const untouched =
+      !timer.running && timer.remainingSeconds === fullSeconds;
+    if (untouched) {
+      setToast("No session running. Nothing to end.");
+      return;
+    }
+    timer.endEarly();
+    setToast("Session ended early. No penalty, no guilt.");
   }
 
   async function updateHotkey(hotkey: string): Promise<string | null> {
@@ -762,12 +1076,15 @@ function App() {
 
   function startFocus() {
     setView("focus");
+    // "Start focus" always means a focus round. A running break is skipped
+    // first instead of quietly starting the next clock as break time.
+    if (timer.phase !== "focus") timer.skip();
     if (!timer.running) timer.start();
   }
 
   function clearData() {
     const confirmed = window.confirm(
-      "Clear all local tasks, sessions, study path, ranks, looks, and preferences? This cannot be undone.",
+      "Clear all local tasks, sessions, study path, ranks, looks, schedules, Pomodoro presets, and preferences? This cannot be undone.",
     );
     if (!confirmed) return;
     setTasks(defaultTasks.map((task) => ({ ...task })));
@@ -777,10 +1094,16 @@ function App() {
     setGrowth({ ...pathModel.DEFAULT_GROWTH });
     setSuggestions([]);
     setUndoStack([]);
+    setPomodoro(normalizePomodoroConfig(DEFAULT_POMODORO_CONFIG));
+    setSchedules([]);
+    setPendingSession(null);
+    setFocusTopicId("");
+    setScheduleNotice(null);
+    setBreakBubble(null);
     void setVisibilityMode("always").catch(() => undefined);
     setIntention("");
-    timer.setDurationMinutes(defaultSettings.focusMinutes);
-    timer.reset();
+    timer.endEarly();
+    if (timer.phase !== "focus") timer.skip();
     void setSummonHotkey(DEFAULT_SUMMON_HOTKEY).catch(() => undefined);
     if (sessionStuntTimer.current !== null) {
       window.clearTimeout(sessionStuntTimer.current);
@@ -820,6 +1143,59 @@ function App() {
           <div className="app-body">
             <Sidebar view={view} onNavigate={setView} timer={timer} />
             <main className="app-content">
+              {scheduleNotice ? (
+                <div
+                  className={`schedule-notice ${scheduleNotice.quiet ? "is-quiet" : ""}`}
+                  role="status"
+                >
+                  <span className="schedule-notice__dot" />
+                  <div className="schedule-notice__copy">
+                    <strong>
+                      {scheduleNotice.quiet
+                        ? `Holding a note · ${scheduleNotice.title}`
+                        : scheduleNotice.title}
+                    </strong>
+                    <p>{scheduleNotice.message}</p>
+                  </div>
+                  <div className="schedule-notice__actions">
+                    {scheduleNotice.presetId ? (
+                      <button
+                        type="button"
+                        className="button button--ghost button--small"
+                        onClick={() => {
+                          const preset = pomodoro.presets.find(
+                            (item) => item.id === scheduleNotice.presetId,
+                          );
+                          if (preset) {
+                            // Offering selects the preset; it never starts it.
+                            setPomodoro((state) => ({
+                              ...state,
+                              activePresetId: preset.id,
+                            }));
+                            setSettings((state) => ({
+                              ...state,
+                              focusMinutes: preset.focusMinutes,
+                            }));
+                          }
+                          setView("focus");
+                          setScheduleNotice(null);
+                        }}
+                      >
+                        Use preset
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="button button--ghost button--icon"
+                      aria-label="Dismiss schedule note"
+                      onClick={() => setScheduleNotice(null)}
+                    >
+                      <Icon name="x" size={14} />
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               {view === "today" ? (
                 <TodayView
                   greeting={getGreeting()}
@@ -841,9 +1217,16 @@ function App() {
               {view === "focus" ? (
                 <FocusView
                   timer={timer}
+                  presets={pomodoro.presets}
+                  activePresetId={pomodoro.activePresetId}
+                  onPresetChange={selectPomodoroPreset}
+                  topics={focusTopics}
+                  focusTopicId={focusTopicId}
+                  onFocusTopicChange={setFocusTopicId}
                   intention={intention}
                   onIntentionChange={setIntention}
-                  onFocusMinutesChange={updateFocusMinutes}
+                  onSkip={skipPhase}
+                  onEndEarly={endEarly}
                   todaySessions={todaySessions}
                   onNavigate={setView}
                 />
@@ -899,12 +1282,16 @@ function App() {
                 <SettingsView
                   settings={settings}
                   budgetSpent={budget.spent}
+                  pomodoro={pomodoro}
+                  schedules={schedules}
+                  awareness={awareness}
                   onChange={updateSettings}
                   onClearData={clearData}
-                  onFocusMinutesChange={updateFocusMinutes}
                   onHotkeyChange={updateHotkey}
                   onPreviewStunt={director.preview}
                   onQuit={() => void quit()}
+                  onPomodoroChange={updatePomodoroConfig}
+                  onSchedulesChange={setSchedules}
                 />
               ) : null}
             </main>
@@ -912,7 +1299,36 @@ function App() {
         </>
       )}
 
+      {breakBubble && !compact ? (
+        <div className="break-bubble" role="status">
+          <span className="break-bubble__mark">
+            <Icon name="leaf" size={18} />
+          </span>
+          <div>
+            <strong>Break cue</strong>
+            <p>{breakBubble}</p>
+          </div>
+          <button
+            type="button"
+            className="button button--ghost button--icon"
+            aria-label="Dismiss break cue"
+            onClick={() => setBreakBubble(null)}
+          >
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+      ) : null}
+
       <StuntOverlay stunt={director.current} />
+
+      {pendingSession ? (
+        <SessionConfirm
+          session={pendingSession}
+          topics={focusTopics}
+          onConfirm={confirmSession}
+          onCancel={cancelSession}
+        />
+      ) : null}
 
       {toast ? (
         <div className="toast" role="status">

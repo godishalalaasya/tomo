@@ -272,6 +272,87 @@ fn foreground_is_fullscreen() -> bool {
     }
 }
 
+#[derive(serde::Serialize)]
+struct ActivitySnapshot {
+    fullscreen: bool,
+    os_dnd: bool,
+    idle_seconds: u64,
+    state: String,
+}
+
+/// Opt-in presence context. Reads only the foreground fullscreen state, the
+/// Windows notification state, and the last-input tick. It does not read keys,
+/// window titles, screen pixels, or content.
+#[tauri::command]
+fn activity_snapshot() -> ActivitySnapshot {
+    #[cfg(windows)]
+    {
+        windows_activity::snapshot()
+    }
+    #[cfg(not(windows))]
+    {
+        ActivitySnapshot {
+            fullscreen: false,
+            os_dnd: false,
+            idle_seconds: 0,
+            state: "unsupported".to_string(),
+        }
+    }
+}
+
+#[cfg(windows)]
+mod windows_activity {
+    use std::mem::size_of;
+
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetLastInputInfo, LASTINPUTINFO,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        SHQueryUserNotificationState, QUNS_ACCEPTS_NOTIFICATIONS, QUNS_APP, QUNS_BUSY,
+        QUNS_NOT_PRESENT, QUNS_PRESENTATION_MODE, QUNS_QUIET_TIME,
+        QUNS_RUNNING_D3D_FULL_SCREEN,
+    };
+
+    pub fn snapshot() -> super::ActivitySnapshot {
+        let mut notification_state = QUNS_ACCEPTS_NOTIFICATIONS;
+        let result = unsafe { SHQueryUserNotificationState(&mut notification_state) };
+
+        let (os_dnd, state) = if result < 0 {
+            (false, "unknown".to_string())
+        } else {
+            match notification_state {
+                QUNS_QUIET_TIME => (true, "quiet-hours".to_string()),
+                QUNS_BUSY => (true, "busy".to_string()),
+                QUNS_PRESENTATION_MODE => (true, "presentation".to_string()),
+                QUNS_NOT_PRESENT => (true, "away".to_string()),
+                QUNS_RUNNING_D3D_FULL_SCREEN => (false, "fullscreen".to_string()),
+                QUNS_APP => (false, "app".to_string()),
+                QUNS_ACCEPTS_NOTIFICATIONS => (false, "accepts".to_string()),
+                _ => (false, "unknown".to_string()),
+            }
+        };
+
+        let fullscreen = super::windows_fullscreen::foreground_is_fullscreen()
+            || notification_state == QUNS_RUNNING_D3D_FULL_SCREEN;
+
+        let mut input: LASTINPUTINFO = unsafe { std::mem::zeroed() };
+        input.cbSize = size_of::<LASTINPUTINFO>() as u32;
+        let idle_seconds = if unsafe { GetLastInputInfo(&mut input) } != 0 {
+            (unsafe { GetTickCount() }.wrapping_sub(input.dwTime) / 1000) as u64
+        } else {
+            0
+        };
+
+        super::ActivitySnapshot {
+            fullscreen,
+            os_dnd,
+            idle_seconds,
+            state,
+        }
+    }
+}
+
 #[cfg(windows)]
 mod windows_fullscreen {
     use std::mem::size_of;
@@ -348,7 +429,8 @@ pub fn run() {
             set_compact_window,
             set_summon_hotkey,
             quit_tomo,
-            foreground_is_fullscreen
+            foreground_is_fullscreen,
+            activity_snapshot
         ])
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()

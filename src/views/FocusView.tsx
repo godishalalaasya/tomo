@@ -1,23 +1,36 @@
 import type { StudySession, TimerApi, View } from "../types";
+import type { PomodoroPreset } from "../pomodoro/model";
 import { formatMinutes, formatSessionTime } from "../lib/format";
 import { AnimationAdapter } from "../character/AnimationAdapter";
 import { FocusTimer } from "../components/FocusTimer";
 import { Icon } from "../components/Icon";
 
-const durations = [25, 45, 60];
-
 export function FocusView({
   timer,
+  presets,
+  activePresetId,
+  onPresetChange,
+  topics,
+  focusTopicId,
+  onFocusTopicChange,
   intention,
   onIntentionChange,
-  onFocusMinutesChange,
+  onSkip,
+  onEndEarly,
   todaySessions,
   onNavigate,
 }: {
   timer: TimerApi;
+  presets: PomodoroPreset[];
+  activePresetId: string;
+  onPresetChange: (id: string) => void;
+  topics: { id: string; label: string }[];
+  focusTopicId: string;
+  onFocusTopicChange: (id: string) => void;
   intention: string;
   onIntentionChange: (value: string) => void;
-  onFocusMinutesChange: (minutes: number) => void;
+  onSkip: () => void;
+  onEndEarly: () => void;
   todaySessions: StudySession[];
   onNavigate: (view: View) => void;
 }) {
@@ -25,6 +38,7 @@ export function FocusView({
     !timer.running &&
     timer.remainingSeconds > 0 &&
     timer.remainingSeconds < timer.durationMinutes * 60;
+  const onBreak = timer.phase !== "focus";
 
   return (
     <div className="page page--focus">
@@ -55,32 +69,55 @@ export function FocusView({
             <span
               className={`live-pill ${timer.running ? "is-live" : paused ? "is-paused" : ""}`}
             >
-              {timer.running ? "WATCHING" : paused ? "PAUSED" : "READY"}
+              {timer.running
+                ? onBreak
+                  ? "BREAK"
+                  : "WATCHING"
+                : paused
+                  ? "PAUSED"
+                  : "READY"}
             </span>
           </div>
           <AnimationAdapter
             className="focus-stage__character"
-            mood={timer.running ? "encouraging" : paused ? "thinking" : "idle"}
+            mood={
+              timer.running
+                ? onBreak
+                  ? "happy"
+                  : "encouraging"
+                : paused
+                  ? "thinking"
+                  : "idle"
+            }
           />
           <div className="focus-stage__quote">
             <span>“</span>
-            {timer.running
-              ? "That’s it! Keep swinging. I’m not blinking."
-              : paused
-                ? "Catch your breath. The session isn’t going anywhere."
-                : "Point me at the hard part. I’ll headbutt it first."}
+            {onBreak
+              ? "Water. Shoulders down. Then we take the next hill."
+              : timer.running
+                ? "That’s it! Keep swinging. I’m not blinking."
+                : paused
+                  ? "Catch your breath. The session isn’t going anywhere."
+                  : "Point me at the hard part. I’ll headbutt it first."}
           </div>
         </section>
 
         <section className="panel focus-console">
           <div className="focus-console__header">
-            <span className="eyebrow">SESSION</span>
+            <span className="eyebrow">
+              {onBreak ? "BREAK ROOM" : "SESSION"} · ROUND {timer.round}/
+              {timer.roundsBeforeLongBreak}
+            </span>
             <h2>
               {timer.running
-                ? "Stay with it."
+                ? onBreak
+                  ? "Breathe. Then back in."
+                  : "Stay with it."
                 : paused
                   ? "Take a breath."
-                  : "Pick your target."}
+                  : onBreak
+                    ? "Break is ready."
+                    : "Pick your target."}
             </h2>
           </div>
 
@@ -91,30 +128,74 @@ export function FocusView({
               onChange={(event) => onIntentionChange(event.target.value)}
               placeholder="e.g. finish the Python list exercises"
               maxLength={120}
+              disabled={onBreak}
             />
+          </label>
+
+          <label className="intention-field">
+            <span>Link to a path topic</span>
+            <select
+              value={focusTopicId}
+              onChange={(event) => onFocusTopicChange(event.target.value)}
+              disabled={onBreak}
+            >
+              <option value="">No topic link</option>
+              {topics.map((topic) => (
+                <option key={topic.id} value={topic.id}>
+                  {topic.label}
+                </option>
+              ))}
+            </select>
           </label>
 
           <FocusTimer timer={timer} />
 
+          <div className="focus-pomodoro-actions">
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => timer.extend(5)}
+            >
+              <Icon name="plus" size={14} />
+              +5 min
+            </button>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={onSkip}
+            >
+              {onBreak ? "Skip break" : "Skip focus"}
+            </button>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={onEndEarly}
+            >
+              End early
+            </button>
+          </div>
+
           <div className="focus-console__meta">
-            <span>Session length</span>
-            <div className="segmented">
-              {durations.map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  className={timer.durationMinutes === minutes ? "is-active" : ""}
-                  onClick={() => onFocusMinutesChange(minutes)}
-                >
-                  {minutes}m
-                </button>
+            <span>Preset</span>
+            <select
+              className="focus-preset-select"
+              value={activePresetId}
+              onChange={(event) => onPresetChange(event.target.value)}
+              aria-label="Pomodoro preset"
+            >
+              {presets.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name} · {preset.focusMinutes}/
+                  {preset.shortBreakMinutes}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
           <p className="focus-console__hint">
             <Icon name="info" size={15} />
-            The timer runs locally. Nothing is uploaded.
+            Pause, extend, skip, or end early — no penalty. A session is logged
+            only after you confirm it.
           </p>
         </section>
       </div>
@@ -143,6 +224,7 @@ export function FocusView({
                   <strong>{session.label || "Focus session"}</strong>
                   <small>
                     {formatSessionTime(session.date)} · {session.minutes} min
+                    {session.topicTitle ? ` · ${session.topicTitle}` : ""}
                   </small>
                 </div>
               </div>

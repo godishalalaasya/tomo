@@ -11,6 +11,7 @@ type StuntDirectorOptions = {
   windowVisible: boolean;
   compact: boolean;
   reduceMotion: boolean;
+  osDnd: boolean;
   budgetSpent: number;
   onSpendBudget: () => void;
 };
@@ -92,7 +93,8 @@ export function useStuntDirector(options: StuntDirectorOptions) {
           quietHoursEnabled: currentOptions.settings.quietHoursEnabled,
           quietHoursStart: currentOptions.settings.quietHoursStart,
           quietHoursEnd: currentOptions.settings.quietHoursEnd,
-          doNotDisturb: currentOptions.settings.doNotDisturb,
+          doNotDisturb:
+            currentOptions.settings.doNotDisturb || currentOptions.osDnd,
           windowVisible: currentOptions.windowVisible,
           compact: currentOptions.compact,
           focusActive: currentOptions.focusActive,

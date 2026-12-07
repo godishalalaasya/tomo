@@ -4,12 +4,13 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 3 implemented (`v0.5.0`); Windows target validation pending.**
-Tomo is a resizable desktop app with local tasks, a focus timer, a study log,
-an editable study path, ranks and unlockable looks, progress, settings, full
-summon control, and five short event-driven stunts. He can be called by a global
-hotkey, a tray click, or a click on his compact form, and he never self-appears
-in "Only when I call him" mode.
+**Status: Phase 4 implemented (`v0.6.0`); Windows target validation pending.**
+Tomo is a resizable desktop app with local tasks, custom Pomodoro sessions, a
+study log, an editable study path, ranks and unlockable looks, scheduled
+appearances, opt-in activity awareness, progress, settings, full summon control,
+and five short event-driven stunts. He can be called by a global hotkey, a tray
+click, or a click on his compact form, and he never self-appears in "Only when I
+call him" mode.
 
 > Phase 0 is complete and unchanged. Its spike report and measurements remain in
 > [docs/phase-0-report.md](docs/phase-0-report.md).
@@ -22,8 +23,19 @@ in "Only when I call him" mode.
   maximize/restore, close, and edge/corner resizing.
 - Six views: **Today**, **Focus room**, **Study path**, **Study log**,
   **Progress**, and **Settings**.
-- Focus timer with 25/45/60 minute presets, start/pause/resume/reset, and
-  automatic session logging.
+- Custom Pomodoro timer: classic 25/5 plus up to 11 editable presets (12 saved in
+  total), focus and
+  break phases, wall-clock accuracy, pause, +5 minutes, skip, end early, and
+  optional auto-start. Sessions are never logged without confirmation.
+- Optional session links to a current study path topic; the link appears in the
+  study log.
+- Scheduled appearances with time, weekdays, and a show/prompt/preset action.
+  One wake timer, a two-minute grace window, no replay pile-up.
+- Opt-in activity awareness: foreground fullscreen, Windows DND/Focus Assist,
+  and system idle are read every 20 seconds only while enabled and visible. No
+  keys, screen capture, window titles, or content.
+- Optional break bubble and a locally generated two-note chime, both suppressed
+  by quiet hours, DND, and reduced motion.
 - Local study tasks with subjects, completion, and deletion.
 - Editable study path: create, rename, reorder, split, and delete subjects,
   topics, and milestones; per-topic notes and due dates; status only changes
@@ -39,7 +51,8 @@ in "Only when I call him" mode.
   drag tumble. One at a time, CSS/SVG only, never blocking input.
 - Off / Rare / Normal / Extra frequency control, **Rare** by default.
 - Quiet hours (22:00–07:00 by default), manual **Do not disturb**, automatic
-  fullscreen suppression, and a three-per-day proactive stunt budget.
+  fullscreen suppression, and a three-per-day proactive budget shared by
+  long-idle stunts and scheduled appearances.
 - Rank-ups reuse the same stunt director, quiet hours, DND, and suppression
   rules as every other celebration.
 - Daily focus goal, weekly rhythm chart, session history, and streak-free
@@ -73,18 +86,19 @@ in "Only when I call him" mode.
 
 ## Planned next
 
-- **Target-machine validation (Phases 2 and 3):** run the Windows restart,
+- **Target-machine validation (Phases 2, 3, and 4):** run the Windows restart,
   suppression, persistence, and peak-animation checks listed in the
-  [Phase 2 report](docs/phase-2-report.md) and the path/rank checks in the
-  [Phase 3 report](docs/phase-3-report.md). The code and policy tests are done;
-  the performance gates are not claimed yet.
-- **Custom Pomodoro (Phase 4):** editable focus, short break, long break, and
-  rounds; save/rename/delete presets with classic 25/5 as the default; pause,
-  extend, skip break, or end early with no penalty; optional auto-start; link
-  sessions to path topics and log only after confirmation.
-- **Scheduled appearances (Phase 4):** create and edit times when Tomo may
-  appear, respecting visibility mode, quiet hours, DND, focus, fullscreen, and
-  the notification budget.
+  [Phase 2 report](docs/phase-2-report.md), the path/rank checks in the
+  [Phase 3 report](docs/phase-3-report.md), and the schedule/Pomodoro/awareness
+  checks in the [Phase 4 report](docs/phase-4-report.md). The code and model
+  tests are done; the performance gates are not claimed yet.
+- **Voice (Phase 5):** push-to-talk only, a visible microphone indicator, TTS
+  mute and provider abstraction, Windows speech by default, cloud voice only by
+  explicit opt-in, and no real-voice cloning.
+- **Hardening and release (Phase 6):** tray menu, window position/size memory,
+  optional autostart and start-hidden behavior, installer and portable artifacts
+  with checksums, final privacy/accessibility/originality review, and target
+  measurements.
 
 ## The character
 
@@ -131,10 +145,17 @@ sessions, fullscreen apps, and reduced motion.
   this build.
 - **Summon:** configurable hotkey, tray click, compact click-to-wake, and three
   visibility modes. "Only when I call him" means he never self-appears.
-- **Custom Pomodoro (planned):** editable focus/break lengths and rounds, saved
-  presets, no-penalty pause/extend/skip/end, optional auto-start, topic-linked
-  sessions logged only after confirmation, and sessions that start only by user
-  action.
+- **Custom Pomodoro:** editable focus/break lengths and rounds, up to 12 saved
+  presets with classic 25/5 as a fixed fallback, no-penalty pause/+5/skip/end,
+  optional auto-start off by default, topic-linked sessions logged only after
+  confirmation, and sessions that start only by user action.
+- **Scheduled appearances:** time-and-weekday check-ins that show Tomo, surface a
+  prompt, or offer a preset. They use one wake timer, drop occurrences older than
+  two minutes, share the proactive budget, and become a quiet note in "Only when
+  I call him" mode.
+- **Activity awareness:** opt-in only. Reads foreground fullscreen state, Windows
+  DND/Focus Assist, and system idle seconds every 20 seconds while visible.
+  Disabling it stops the queries and removes its suppression effects.
 - **Stunts:** five short animations (front flip, boar charge, victory pose,
   stretch/yawn, drag tumble) with Off/Rare/Normal/Extra frequency controls and
   suppression during focus, fullscreen, quiet hours, DND, hidden/minimized
@@ -155,7 +176,7 @@ These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 | 1 | Character shell, app foundation, and summon control | Complete (`v0.3.0`) |
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
-| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Planned |
+| 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
 | 5 | Voice | Planned |
 | 6 | Hardening and release | Planned |
 
@@ -217,6 +238,13 @@ No timers, polling, background jobs, or network calls were added; the expected
 memory cost is under 2 MB. The [Phase 3 report](docs/phase-3-report.md) lists the
 persistence and target checks that still need to run on Windows.
 
+Phase 4 `v0.6.0` adds a 1 Hz timer only during an active Pomodoro phase, one wake
+timer for schedules, a 20-second native snapshot only while awareness is enabled
+and visible, and a few small local JSON arrays. The expected cost is under 2 MB
+private working set with no hidden idle CPU increase. The
+[Phase 4 report](docs/phase-4-report.md) lists the Windows checks and records no
+performance numbers until they run.
+
 Performance rules for later phases:
 
 - No continuous animation loops; idle animation is periodic and suspends while
@@ -225,12 +253,14 @@ Performance rules for later phases:
   WebView2, and hidden idle CPU stays under 0.5% of all cores.
 - Study path edits are local JSON with a 30-snapshot undo journal; no background
   jobs, polling, or network calls.
-- Scheduled appearances use wake timers, not per-second polling.
+- Scheduled appearances use one wake timer for the next occurrence, not
+  per-second polling, and drop missed occurrences older than two minutes.
 - Custom Pomodoro timers tick only while a phase is active; presets are static
-  data.
+  data and classic 25/5 is the fixed fallback.
 - Stunts are short, one at a time, and disabled when hidden, fullscreen, in a
   focus session, during quiet hours/DND, or under reduced motion.
-- Activity awareness is event-driven or low-frequency and off by default.
+- Activity awareness is off by default and polls only every 20 seconds while
+  visible, reading fullscreen, OS DND, and idle time — never input content.
 - AI path suggestions are cloud-only on explicit request by default; a local
   model is not recommended on 8 GB and is never enabled by default.
 - Windows speech is the default voice path; local speech models are a stretch
@@ -242,8 +272,10 @@ Performance rules for later phases:
 - The repository is **private**.
 - Tasks, sessions, path data, presets, schedules, and preferences stay on this
   machine.
-- No account, telemetry, activity tracking, screen capture, or keystroke
-  capture.
+- No account, telemetry, screen capture, or keystroke capture.
+- Activity awareness is opt-in and limited to foreground fullscreen state,
+  Windows notification state, and system idle seconds. It never reads keys,
+  screen pixels, window titles, browsing history, or content.
 - No always-listening microphone. Voice is push-to-talk only.
 - No network calls unless a cloud voice provider or AI path suggestion is
   explicitly requested, with a clear data-sent notice.
@@ -272,6 +304,11 @@ Performance rules for later phases:
   undo; six ranks; five looks; inert per-change suggestions; and rank-up
   celebrations. The Windows walkthrough, target measurements, and Git tag are
   pending. See the [release notes](docs/release-notes-v0.5.0.md).
+- **v0.6.0 (release candidate)** — Phase 4: opt-in activity awareness,
+  scheduled appearances, custom Pomodoro presets, session confirmation, path
+  topic links, and optional break bubble/sound. The Windows walkthrough, target
+  measurements, and Git tag are pending. See the
+  [release notes](docs/release-notes-v0.6.0.md).
 
 ## Project layout
 
@@ -279,8 +316,10 @@ Performance rules for later phases:
 src/
   character/          AnimationAdapter contract and docs
   components/         Character, titlebar, navigation, timer, tasks, stunts, icons
-  lib/                Formatting, persistence, timer, idle, hotkey, window drag
+  lib/                Formatting, persistence, activity, schedules, idle, hotkey
   path/               Study-path model, ranks, looks, and suggestion rules
+  pomodoro/           Preset model and wall-clock Pomodoro hook
+  schedule/           Schedule model and next-occurrence rules
   stunts/             Stunt catalogue, suppression policy, director
   views/              Today, Focus, Study path, Study log, Progress, Settings
 src-tauri/            Rust/Tauri backend, window config, tray, hotkey, icons
@@ -289,16 +328,20 @@ docs/
   phase-1-report.md   App foundation + summon validation and measurements
   phase-2-report.md   Stunts, suppression matrix, and pending target checks
   phase-3-report.md   Path edits, ranks, looks, suggestions, and pending checks
+  phase-4-report.md   Awareness, schedules, Pomodoro, and pending checks
   release-notes-v0.2.0.md
   release-notes-v0.3.0.md
   release-notes-v0.4.0.md
   release-notes-v0.5.0.md
+  release-notes-v0.6.0.md
   roadmap.md          Phases, theme, personality, RAM/CPU impact
   definition-of-done.md
 scripts/icon.html     Source for the original app icon
 scripts/measure-app.ps1
 scripts/measure-stunt-peak.ps1
 scripts/test-path-model.mjs
+scripts/test-pomodoro.mjs
+scripts/test-schedule.mjs
 scripts/test-stunt-policy.mjs
 scripts/validate-window.ps1
 scripts/validate-drag-resize.ps1

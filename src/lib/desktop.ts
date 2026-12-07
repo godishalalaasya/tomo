@@ -6,6 +6,14 @@ export const VISIBILITY_EVENT = "tomo://visibility";
 export const SUMMON_EVENT = "tomo://summon";
 export const COMPACT_EVENT = "tomo://compact";
 
+export type ActivitySnapshot = {
+  fullscreen: boolean;
+  osDnd: boolean;
+  idleSeconds: number;
+  state: string;
+  checkedAt: number;
+};
+
 export async function applyLaunchVisibility(mode: VisibilityMode) {
   if (!inTauri()) return;
   await invoke("apply_launch_visibility", { mode });
@@ -52,6 +60,26 @@ export async function foregroundIsFullscreen() {
     return await invoke<boolean>("foreground_is_fullscreen");
   } catch {
     return false;
+  }
+}
+
+/**
+ * Opt-in activity snapshot. The native side reads only the foreground
+ * fullscreen state, the Windows notification state, and the last-input tick.
+ * It never reads keys, screen pixels, window titles, or content.
+ */
+export async function activitySnapshot(): Promise<ActivitySnapshot | null> {
+  if (!inTauri()) return null;
+  try {
+    const result = await invoke<{
+      fullscreen: boolean;
+      osDnd: boolean;
+      idleSeconds: number;
+      state: string;
+    }>("activity_snapshot");
+    return { ...result, checkedAt: Date.now() };
+  } catch {
+    return null;
   }
 }
 
