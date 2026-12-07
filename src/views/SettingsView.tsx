@@ -24,6 +24,7 @@ import { PomodoroSettings } from "../components/PomodoroSettings";
 import { ScheduleSettings } from "../components/ScheduleSettings";
 import { AwarenessSettings } from "../components/AwarenessSettings";
 import { VoiceSettings } from "../components/VoiceSettings";
+import { LaunchSettings } from "../components/LaunchSettings";
 
 const visibilityModes: { id: VisibilityMode; label: string; description: string }[] = [
   {
@@ -64,6 +65,8 @@ export function SettingsView({
   onPttHotkeyChange,
   onTestVoice,
   onClearVoiceHistory,
+  onAutostartChange,
+  onStartHiddenChange,
 }: {
   settings: Settings;
   budgetSpent: number;
@@ -85,6 +88,8 @@ export function SettingsView({
   onPttHotkeyChange: (hotkey: string) => Promise<string | null>;
   onTestVoice: () => void;
   onClearVoiceHistory: () => void;
+  onAutostartChange: (enabled: boolean) => void;
+  onStartHiddenChange: (enabled: boolean) => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -234,6 +239,12 @@ export function SettingsView({
             </button>
           </div>
         </section>
+
+        <LaunchSettings
+          settings={settings}
+          onAutostartChange={onAutostartChange}
+          onStartHiddenChange={onStartHiddenChange}
+        />
 
         <section className="panel settings-panel">
           <div className="panel__header">
@@ -535,12 +546,15 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.7.0</h2>
+            <h2>Tomo v0.8.0</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
-              Phase 5 adds push-to-talk voice, a visible microphone indicator,
-              local Windows speech replies, voice commands, and strict
-              transcript-retention controls. There is no always-listening mode.
+              Phase 6 adds window-position memory, opt-in Windows autostart and
+              start-hidden launch, crash-safe local persistence with backup
+              recovery, a stricter content security policy, and installer /
+              portable packaging with checksums. No account, telemetry, or
+              Tomo-initiated network calls; the disclosed Windows speech
+              recognizer is the only possible online path.
             </p>
             <div className="about-panel__meta">
               <span>Original character</span>

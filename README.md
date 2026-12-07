@@ -4,14 +4,17 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 5 implemented (`v0.7.0`); Windows target validation pending.**
+**Status: Phase 6 implemented (`v0.8.0`); Windows target validation pending.**
 Tomo is a resizable desktop app with local tasks, custom Pomodoro sessions, a
 study log, an editable study path, ranks and unlockable looks, scheduled
 appearances, opt-in activity awareness, push-to-talk voice, progress, settings,
 full summon control, and five short event-driven stunts. He can be called by a
 global hotkey, a tray click, or a click on his compact form, and he never
 self-appears in "Only when I call him" mode. Voice input is off by default, opens
-only while push-to-talk is held, and never listens in the background.
+only while push-to-talk is held, and never listens in the background. Phase 6
+adds window position/size memory, opt-in Windows autostart and start-hidden
+launch, crash-safe local storage with backups, verified clear-data, a strict
+content security policy, and installer/portable packaging with checksums.
 
 > Phase 0 is complete and unchanged. Its spike report and measurements remain in
 > [docs/phase-0-report.md](docs/phase-0-report.md).
@@ -72,8 +75,16 @@ only while push-to-talk is held, and never listens in the background.
 - Daily focus goal, weekly rhythm chart, session history, and streak-free
   progress language.
 - Local persistence for tasks, sessions, the study path, ranks/looks, voice
-  preferences, opt-in transcripts, and settings, plus a confirmed **Clear local
-  data** action.
+  preferences, opt-in transcripts, and settings, with a previous-good backup
+  slot per value and a confirmed **Clear local data** action that re-counts what
+  remains.
+- Window position and size memory, clamped to the visible monitor work area and
+  restored across restart, maximize, compact mode, and 150% DPI.
+- Optional **Start with Windows** (one `HKCU` Run entry, off by default, path
+  repaired if a portable copy moves) and optional **Start hidden in the tray**
+  (off by default, also available as `--hidden`).
+- Strict production content security policy with no remote origins. No
+  telemetry, account, or background network calls.
 - Reduced-motion support: idle animation stops and large stunts become small
   mood reactions; periodic idle animation avoids continuous compositor work.
 - Original boar-masked character with six moods and an `AnimationAdapter`
@@ -96,23 +107,26 @@ only while push-to-talk is held, and never listens in the background.
     session finishes, or until you call him.
 - **Close to tray, quit explicitly:** the titlebar close button hides Tomo; the
   tray menu and Settings expose **Quit Tomo**.
+- **Remembers its place:** window position and size return after restart and are
+  clamped back onto a visible monitor if the display layout changed.
+- **Starts only when you ask:** **Start with Windows** is off by default and adds
+  one Run entry. **Start hidden in the tray** is separate and affects the next
+  launch. `--hidden` forces a tray-only launch for shortcuts or tests.
 - **No WebView2 churn:** showing, hiding, and compacting reuse the same WebView2
   process tree. Idle animation suspends while hidden.
 
 ## Planned next
 
-- **Target-machine validation (Phases 2, 3, 4, and 5):** run the Windows
+- **Target-machine validation (Phases 2, 3, 4, 5, and 6):** run the Windows
   restart, suppression, persistence, and peak-animation checks listed in the
   [Phase 2 report](docs/phase-2-report.md), the path/rank checks in the
   [Phase 3 report](docs/phase-3-report.md), the schedule/Pomodoro/awareness
-  checks in the [Phase 4 report](docs/phase-4-report.md), and the microphone,
+  checks in the [Phase 4 report](docs/phase-4-report.md), the microphone,
   WebView2 speech, TTS, and transcript checks in the
-  [Phase 5 report](docs/phase-5-report.md). The code and model tests are done;
-  the performance gates are not claimed yet.
-- **Hardening and release (Phase 6):** tray menu, window position/size memory,
-  optional autostart and start-hidden behavior, installer and portable artifacts
-  with checksums, final privacy/accessibility/originality review, and target
-  measurements.
+  [Phase 5 report](docs/phase-5-report.md), and the window-state, autostart,
+  hidden-launch, packaging, checksum, CSP, accessibility, and performance checks
+  in the [Phase 6 report](docs/phase-6-report.md). The code and model tests are
+  done; the performance gates are not claimed yet.
 
 ## The character
 
@@ -198,14 +212,15 @@ These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
 | 5 | Voice | Implemented (`v0.7.0`); target validation pending |
-| 6 | Hardening and release | Planned |
+| 6 | Hardening and release | Implemented (`v0.8.0`); target validation pending |
 
 ## Stack
 
 - **Shell:** Tauri v2 (Rust backend, system WebView2)
 - **UI:** React 19 + TypeScript + Vite
 - **Art:** original inline SVG with CSS mood styling
-- **Storage:** local WebView storage; no account or cloud sync
+- **Storage:** local WebView storage with a previous-good backup slot per value;
+  no account or cloud sync
 
 ## Prerequisites (Windows)
 
@@ -233,8 +248,19 @@ npm run check
 npm run tauri build -- --no-bundle
 ```
 
-The executable is written to `src-tauri/target/release/tomo.exe`. Installer
-packaging is planned for the hardening phase.
+The executable is written to `src-tauri/target/release/tomo.exe`.
+
+Build the installer, portable zip, notes, and checksums:
+
+```powershell
+npm run package:release
+npm run verify:release
+```
+
+Artifacts are written to `dist\release\v0.8.0\`. The installer is an NSIS
+package; the raw executable and portable zip are also included. `verify:release`
+re-hashes every artifact and fails on a missing file or mismatch. The release is
+unsigned, so SmartScreen may warn on first run.
 
 ## Performance on the target machine
 
@@ -272,6 +298,13 @@ zero; the Windows speech stack owns active recognition/TTS cost. The
 [Phase 5 report](docs/phase-5-report.md) lists the target checks and records no
 performance numbers until they run.
 
+Phase 6 `v0.8.0` adds no polling loop or background job. It reads one registry
+value and three small local files at startup, saves window bounds on move/resize/
+hide/quit with a 500 ms throttle, and keeps one previous-good backup slot per
+local JSON value. The expected idle cost is effectively zero. The
+[Phase 6 report](docs/phase-6-report.md) lists the target checks and records no
+performance numbers until they run.
+
 Performance rules for later phases:
 
 - No continuous animation loops; idle animation is periodic and suspends while
@@ -301,7 +334,10 @@ Performance rules for later phases:
 
 - The repository is **private**.
 - Tasks, sessions, path data, presets, schedules, and preferences stay on this
-  machine.
+  machine. Each value keeps a local previous-good backup; **Clear local data**
+  removes both slots and re-counts what remains.
+- The production content security policy allows only local assets and Tauri IPC.
+  No remote origin is permitted.
 - No account, telemetry, screen capture, or keystroke capture.
 - Activity awareness is opt-in and limited to foreground fullscreen state,
   Windows notification state, and system idle seconds. It never reads keys,
@@ -352,6 +388,13 @@ Performance rules for later phases:
   retention. No audio is recorded, the cloud slot is inert, and no voice is
   cloned. The Windows walkthrough, target measurements, and Git tag are pending.
   See the [release notes](docs/release-notes-v0.7.0.md).
+- **v0.8.0 (release candidate)** — Phase 6: window position/size memory,
+  opt-in Windows autostart and start-hidden launch, crash-safe local storage
+  with previous-good backups, verified clear-data, strict CSP, accessibility
+  focus rings, and NSIS installer/portable packaging with SHA-256 checksums. The
+  Windows build, target walkthrough, artifact hashes, and performance
+  measurements are pending. See the
+  [release notes](docs/release-notes-v0.8.0.md).
 
 ## Project layout
 
@@ -374,17 +417,21 @@ docs/
   phase-3-report.md   Path edits, ranks, looks, suggestions, and pending checks
   phase-4-report.md   Awareness, schedules, Pomodoro, and pending checks
   phase-5-report.md   Push-to-talk voice, privacy, and pending checks
+  phase-6-report.md   Window state, startup, storage hardening, packaging, checks
   release-notes-v0.2.0.md
   release-notes-v0.3.0.md
   release-notes-v0.4.0.md
   release-notes-v0.5.0.md
   release-notes-v0.6.0.md
   release-notes-v0.7.0.md
+  release-notes-v0.8.0.md
   roadmap.md          Phases, theme, personality, RAM/CPU impact
   definition-of-done.md
 scripts/icon.html     Source for the original app icon
 scripts/measure-app.ps1
 scripts/measure-stunt-peak.ps1
+scripts/package-release.ps1
+scripts/test-hardening.mjs
 scripts/test-path-model.mjs
 scripts/test-pomodoro.mjs
 scripts/test-schedule.mjs
@@ -393,4 +440,5 @@ scripts/test-voice.mjs
 scripts/validate-window.ps1
 scripts/validate-drag-resize.ps1
 scripts/validate-summon.ps1
+scripts/verify-release.ps1
 ```

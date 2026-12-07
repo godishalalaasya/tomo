@@ -16,9 +16,32 @@ export type ActivitySnapshot = {
   checkedAt: number;
 };
 
-export async function applyLaunchVisibility(mode: VisibilityMode) {
+export type LaunchPreferences = {
+  autostart: boolean;
+  startHidden: boolean;
+};
+
+export async function applyLaunchVisibility(
+  mode: VisibilityMode,
+  startHidden = false,
+) {
   if (!inTauri()) return;
-  await invoke("apply_launch_visibility", { mode });
+  await invoke("apply_launch_visibility", { mode, startHidden });
+}
+
+export async function getLaunchPreferences(): Promise<LaunchPreferences> {
+  if (!inTauri()) return { autostart: false, startHidden: false };
+  return invoke<LaunchPreferences>("launch_preferences");
+}
+
+export async function setAutostart(enabled: boolean) {
+  if (!inTauri()) return;
+  await invoke("set_autostart", { enabled });
+}
+
+export async function setStartHidden(enabled: boolean) {
+  if (!inTauri()) return;
+  await invoke("set_start_hidden", { enabled });
 }
 
 export async function summonWindow(focus = true) {

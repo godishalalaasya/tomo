@@ -14,9 +14,12 @@ import {
   COMPACT_EVENT,
   errorMessage,
   foregroundIsFullscreen,
+  getLaunchPreferences,
   quitTomo,
+  setAutostart,
   setCompactWindow,
   setPushToTalkHotkey,
+  setStartHidden,
   setSummonHotkey,
   setVisibilityMode,
   SUMMON_EVENT,
@@ -30,7 +33,9 @@ import {
   makeId,
 } from "./lib/format";
 import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
+import { defaultSettings, normalizeSettings } from "./lib/settings";
 import { playBreakChime } from "./lib/sound";
+import { clearAppStorage, removeStoredValue } from "./lib/storage";
 import { inTauri } from "./lib/tauri";
 import { useActivityAwareness } from "./lib/useActivityAwareness";
 import { useIdleAnimation } from "./lib/useIdleAnimation";
@@ -61,10 +66,6 @@ import {
   type ScheduleEntry,
 } from "./schedule/model";
 import {
-  DEFAULT_QUIET_HOURS_END,
-  DEFAULT_QUIET_HOURS_START,
-  DEFAULT_STUNT_BUDGET,
-  DEFAULT_STUNT_FREQUENCY,
   idleDelayMs,
   isWithinQuietHours,
 } from "./stunts/policy";
@@ -124,80 +125,6 @@ function initialPomodoroConfig(focusMinutes: number): PomodoroConfig {
   return {
     activePresetId: migrated.id,
     presets: [{ ...CLASSIC_PRESET }, migrated],
-  };
-}
-
-const defaultSettings: Settings = {
-  focusMinutes: 25,
-  dailyGoal: 90,
-  reducedMotion: false,
-  visibilityMode: "always",
-  summonHotkey: DEFAULT_SUMMON_HOTKEY,
-  stuntFrequency: DEFAULT_STUNT_FREQUENCY,
-  stuntBudget: DEFAULT_STUNT_BUDGET,
-  quietHoursEnabled: true,
-  quietHoursStart: DEFAULT_QUIET_HOURS_START,
-  quietHoursEnd: DEFAULT_QUIET_HOURS_END,
-  doNotDisturb: false,
-  activityAwareness: false,
-  pomodoroAutoStart: false,
-  breakSoundEnabled: false,
-  breakBubbleEnabled: false,
-};
-
-function numberInRange(value: unknown, fallback: number, min: number, max: number) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, Math.round(value)));
-}
-
-function timeValue(value: unknown, fallback: string) {
-  return typeof value === "string" &&
-    /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
-    ? value
-    : fallback;
-}
-
-function normalizeSettings(value: unknown): Settings {
-  const raw =
-    value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-  const stuntFrequency = raw.stuntFrequency;
-
-  return {
-    focusMinutes: numberInRange(raw.focusMinutes, 25, 1, 180),
-    dailyGoal: numberInRange(raw.dailyGoal, 90, 30, 180),
-    reducedMotion: raw.reducedMotion === true,
-    visibilityMode:
-      raw.visibilityMode === "summon" || raw.visibilityMode === "scheduled"
-        ? raw.visibilityMode
-        : "always",
-    summonHotkey:
-      typeof raw.summonHotkey === "string" && raw.summonHotkey.trim()
-        ? raw.summonHotkey.trim()
-        : DEFAULT_SUMMON_HOTKEY,
-    stuntFrequency:
-      stuntFrequency === "off" ||
-      stuntFrequency === "normal" ||
-      stuntFrequency === "extra" ||
-      stuntFrequency === "rare"
-        ? stuntFrequency
-        : DEFAULT_STUNT_FREQUENCY,
-    stuntBudget: numberInRange(
-      raw.stuntBudget,
-      DEFAULT_STUNT_BUDGET,
-      0,
-      10,
-    ),
-    quietHoursEnabled: raw.quietHoursEnabled !== false,
-    quietHoursStart: timeValue(
-      raw.quietHoursStart,
-      DEFAULT_QUIET_HOURS_START,
-    ),
-    quietHoursEnd: timeValue(raw.quietHoursEnd, DEFAULT_QUIET_HOURS_END),
-    doNotDisturb: raw.doNotDisturb === true,
-    activityAwareness: raw.activityAwareness === true,
-    pomodoroAutoStart: raw.pomodoroAutoStart === true,
-    breakSoundEnabled: raw.breakSoundEnabled === true,
-    breakBubbleEnabled: raw.breakBubbleEnabled === true,
   };
 }
 
@@ -341,11 +268,7 @@ function App() {
   // saved history instead of leaving stale text behind.
   useEffect(() => {
     if (voice.retainTranscripts) return;
-    try {
-      window.localStorage.removeItem("tomo.voice.history.v1");
-    } catch {
-      // Local storage can be unavailable; the in-memory history still clears.
-    }
+    removeStoredValue(window.localStorage, "tomo.voice.history.v1");
     if (voiceHistory.length > 0) setVoiceHistory([]);
   }, [setVoiceHistory, voice.retainTranscripts, voiceHistory.length]);
 
@@ -381,7 +304,26 @@ function App() {
         if (!active) return;
 
         const initial = settingsRef.current;
-        await applyLaunchVisibility(initial.visibilityMode);
+        let startHidden = initial.startHidden;
+        try {
+          const nativePreferences = await getLaunchPreferences();
+          if (!active) return;
+          startHidden = nativePreferences.startHidden;
+          setSettings((current) =>
+            current.autostart === nativePreferences.autostart &&
+            current.startHidden === nativePreferences.startHidden
+              ? current
+              : {
+                  ...current,
+                  autostart: nativePreferences.autostart,
+                  startHidden: nativePreferences.startHidden,
+                },
+          );
+        } catch (error) {
+          console.error(error);
+        }
+
+        await applyLaunchVisibility(initial.visibilityMode, startHidden);
         if (!active) return;
 
         try {
@@ -1190,6 +1132,34 @@ function App() {
     }
   }
 
+  async function updateAutostart(enabled: boolean) {
+    try {
+      await setAutostart(enabled);
+      setSettings((current) => ({ ...current, autostart: enabled }));
+      setToast(
+        enabled
+          ? "Tomo will start with Windows. One Run entry, nothing hidden."
+          : "Tomo will not start with Windows.",
+      );
+    } catch (error) {
+      setToast(errorMessage(error));
+    }
+  }
+
+  async function updateStartHidden(enabled: boolean) {
+    try {
+      await setStartHidden(enabled);
+      setSettings((current) => ({ ...current, startHidden: enabled }));
+      setToast(
+        enabled
+          ? "Next launch stays in the tray until you call him."
+          : "Next launch follows your visibility mode.",
+      );
+    } catch (error) {
+      setToast(errorMessage(error));
+    }
+  }
+
   function updatePomodoroConfig(next: PomodoroConfig) {
     setPomodoro(next);
     const preset = getActivePreset(next);
@@ -1294,11 +1264,14 @@ function App() {
     if (!timer.running) timer.start();
   }
 
-  function clearData() {
+  async function clearData() {
     const confirmed = window.confirm(
-      "Clear all local tasks, sessions, study path, ranks, looks, schedules, Pomodoro presets, voice preferences, saved transcripts, and preferences? This cannot be undone.",
+      "Clear all local tasks, sessions, study path, ranks, looks, schedules, Pomodoro presets, voice preferences, saved transcripts, startup preferences, and preferences? This cannot be undone.",
     );
     if (!confirmed) return;
+
+    const report = clearAppStorage(window.localStorage);
+
     setTasks(defaultTasks.map((task) => ({ ...task })));
     setSessions([]);
     setSettings({ ...defaultSettings });
@@ -1317,19 +1290,40 @@ function App() {
     setFocusTopicId("");
     setScheduleNotice(null);
     setBreakBubble(null);
-    void setVisibilityMode("always").catch(() => undefined);
     setIntention("");
     timer.endEarly();
     if (timer.phase !== "focus") timer.skip();
-    void setSummonHotkey(DEFAULT_SUMMON_HOTKEY).catch(() => undefined);
-    void setPushToTalkHotkey(DEFAULT_PTT_HOTKEY, false).catch(() => undefined);
     if (sessionStuntTimer.current !== null) {
       window.clearTimeout(sessionStuntTimer.current);
       sessionStuntTimer.current = null;
     }
     budget.reset();
     director.cancel();
-    setToast("Local data cleared.");
+
+    const nativeResults = await Promise.allSettled([
+      setVisibilityMode("always"),
+      setSummonHotkey(DEFAULT_SUMMON_HOTKEY),
+      setPushToTalkHotkey(DEFAULT_PTT_HOTKEY, false),
+      setStartHidden(false),
+      setAutostart(false),
+    ]);
+    const nativeFailed = nativeResults.some(
+      (result) => result.status === "rejected",
+    );
+
+    if (report.remaining > 0) {
+      setToast(
+        "Some local records could not be removed. Restart Tomo and try again.",
+      );
+    } else if (nativeFailed) {
+      setToast(
+        `Local data cleared and verified · ${report.removed} records removed. A native setting could not be reset.`,
+      );
+    } else {
+      setToast(
+        `Local data cleared and verified · ${report.removed} records removed.`,
+      );
+    }
   }
 
   const rootClass = [
@@ -1508,10 +1502,14 @@ function App() {
                   voiceListening={voiceInput.listening}
                   voiceHistoryCount={voiceHistory.length}
                   onChange={updateSettings}
-                  onClearData={clearData}
+                  onClearData={() => void clearData()}
                   onHotkeyChange={updateHotkey}
                   onPreviewStunt={director.preview}
                   onQuit={() => void quit()}
+                  onAutostartChange={(enabled) => void updateAutostart(enabled)}
+                  onStartHiddenChange={(enabled) =>
+                    void updateStartHidden(enabled)
+                  }
                   onPomodoroChange={updatePomodoroConfig}
                   onSchedulesChange={setSchedules}
                   onVoiceChange={updateVoice}

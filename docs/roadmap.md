@@ -67,7 +67,7 @@ a wall of KPI cards.
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
 | 5 | Voice | Implemented (`v0.7.0`); target validation pending |
-| 6 | Hardening and release | Planned |
+| 6 | Hardening and release | Implemented (`v0.8.0`); target validation pending |
 
 The numbering is a sequence, not a calendar. Stunts follow the character shell,
 and Voice follows activity awareness, as required.
@@ -357,14 +357,52 @@ measurement still need to run on the target i3-1005G1 / 8 GB machine before the
 phase is marked complete. No Phase 5 performance numbers are claimed yet. See
 the [Phase 5 report](./phase-5-report.md).
 
-### Phase 6 — Hardening and release
+### Phase 6 — Hardening and release (implemented in `v0.8.0`; target validation pending)
 
-- Tray menu, window position and size memory, optional autostart, and optional
-  start-hidden-to-tray behavior.
-- Crash-safe local persistence and clear-data verification.
-- Installer and portable release artifacts with checksums.
-- Performance pass on the target machine and honest release notes.
-- Final privacy, accessibility, and originality review.
+**Shipped in `v0.8.0`**
+
+- Tray menu retained: **Show Tomo / Compact mode / Hide to tray / Quit Tomo**.
+  Hide and quit save the current window bounds first.
+- Window position and size memory in `window-state.json`: DPI-aware restore,
+  work-area clamping, multi-monitor fallback, saved maximized state applied
+  after show, compact-aware normal bounds, 500 ms throttled writes, and an
+  atomic temp-file rename.
+- Optional **Start with Windows** setting, off by default. It writes one
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value and repairs the path
+  on launch if the portable executable moved. No scheduled task, service, or
+  background watcher.
+- Optional **Start hidden in the tray** setting, off by default, stored in
+  `start-hidden.txt`. A `--hidden` launch flag supports shortcuts and tests
+  without changing the saved preference. No visible flash on hidden startup.
+- Crash-safe local persistence: every app value keeps a previous-good `.bak`
+  slot; reads fall back from a corrupt primary to the backup and then to a
+  normalized default. Writes never replace a good backup with corrupt data.
+- Verified **Clear local data**: removes every `tomo.` key including backups,
+  re-counts what remains, and reports the removed count or a warning. It also
+  resets startup preferences, the Windows Run entry, visibility, and global
+  shortcuts.
+- Strict production CSP with no remote origins, plus a development policy limited
+  to the local Vite origin. No telemetry or network calls were added.
+- Accessibility pass: visible `:focus-visible` rings on every interactive
+  control, including custom switches/radios, text areas, links, and selects.
+- `npm run package:release` builds the NSIS installer, raw executable, portable
+  zip, release notes, and SHA-256 `checksums.txt`;
+  `npm run verify:release` re-hashes every artifact and fails on a mismatch.
+- `npm run test:hardening` — 13/13 checks for startup settings, backup recovery,
+  verified clearing, and storage failures. Existing Phase 2–5 suites still pass.
+- Code-side privacy, originality, and accessibility review recorded in the
+  [Phase 6 report](./phase-6-report.md); the final target-machine review remains
+  pending. No official Demon Slayer asset, voice clone, account, telemetry, or
+  undeclared network path was added.
+
+**Pending target-machine gates:** Windows `cargo check` and release build,
+installer/portable generation and checksum verification, restart persistence of
+window bounds and startup settings, multi-monitor/150% DPI walkthrough, autostart
+sign-out/sign-in check, hidden-launch flash check, clear-data verification on
+Windows, CSP DevTools check, keyboard/accessibility review, measured RAM/CPU,
+and the final artifact hashes. See the
+[Phase 6 report](./phase-6-report.md); no performance numbers or hashes are
+claimed until they run.
 
 ## RAM / CPU impact on the target machine (i3-1005G1, 8 GB)
 
@@ -406,6 +444,13 @@ zero. The Windows speech stack owns active recognition/TTS cost. The target
 measurement, WebView2 speech check, and microphone lifecycle walkthrough remain
 pending in the [Phase 5 report](./phase-5-report.md).
 
+Phase 6 `v0.8.0` adds no polling loop or background job. It reads one registry
+value and three small local files at startup, saves window bounds on move/resize/
+hide/quit with a 500 ms throttle, and keeps one previous-good backup slot per
+local JSON value. The expected idle cost is effectively zero; the target
+measurement and the autostart/hidden-launch checks remain pending in the
+[Phase 6 report](./phase-6-report.md).
+
 | Area | Expected impact | Guardrail |
 |---|---|---|
 | Phase 1 app shell UI | Measured 166.4 MB private working set in `v0.3.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
@@ -421,6 +466,7 @@ pending in the [Phase 5 report](./phase-5-report.md).
 | Growth data | <1 MB | JSON or SQLite; no background jobs |
 | Activity awareness | <5 MB expected | Off by default; 20 s polling only while visible and enabled; native snapshot reads only fullscreen, OS DND, and idle time |
 | Windows built-in TTS/STT | Low app overhead; OS speech services own active work; no idle recognition | Push-to-talk only; no persistent audio; visible indicator; target measurement pending |
+| Window state and startup settings | <1 MB expected; one file read at launch and throttled writes on move/resize | Event-driven only; 500 ms write throttle; no polling; measure startup and resize bursts |
 | Cloud voice | Negligible local memory | Slot is inert in this build; explicit opt-in and data-sent notice required before any future provider |
 | Local STT/TTS models | 200 MB–2 GB+, not appropriate for everyday 8 GB use | Stretch goal only; off by default; not shipped |
 
@@ -433,9 +479,12 @@ pending in the [Phase 5 report](./phase-5-report.md).
 - [Phase 3 report](./phase-3-report.md)
 - [Phase 4 report](./phase-4-report.md)
 - [Phase 5 report](./phase-5-report.md)
+- [Phase 6 report](./phase-6-report.md)
 - [Release notes v0.3.0](./release-notes-v0.3.0.md)
 - [Release notes v0.4.0](./release-notes-v0.4.0.md)
 - [Release notes v0.5.0](./release-notes-v0.5.0.md)
 - [Release notes v0.6.0](./release-notes-v0.6.0.md)
 - [Release notes v0.7.0](./release-notes-v0.7.0.md)
+- [Release notes v0.8.0](./release-notes-v0.8.0.md)
+- [Release notes v0.8.0](./release-notes-v0.8.0.md)
 - [Character animation adapter](../src/character/README.md)

@@ -687,6 +687,18 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
+/* Every interactive control gets a visible keyboard focus ring, including
+   custom radio/switch buttons and text areas outside the main form styles. */
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="radio"]:focus-visible,
+[role="switch"]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .icon-flip {
   transform: rotate(180deg);
 }

@@ -12,6 +12,8 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Titlebar drag, double-click maximize, minimize, maximize/restore, close, and
   edge/corner resize work.
 - Release build is produced with `npm run tauri build -- --no-bundle`.
+- Phase 6+ also produces an NSIS installer and portable zip with
+  `npm run package:release`, and every artifact passes `npm run verify:release`.
 
 ### Performance is measured, not guessed
 
@@ -93,7 +95,10 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Roadmap and Definition of Done are current.
 - Phase report or release notes include what changed, known limitations, and
   measured performance.
-- Release includes the Windows x64 executable and a short changelog.
+- Release includes the Windows x64 executable, a short changelog, and checksums.
+- Window position/size memory works across restart, monitor changes, compact
+  mode, and maximized state.
+- Autostart and start-hidden are opt-in, local, and removable by clearing data.
 - Git working tree is clean and the commit is pushed to the private repository.
 
 ## Phase-specific gates
@@ -223,8 +228,22 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Local model options, if ever shipped, are clearly labelled as heavy for 8 GB
   and are never enabled by default.
 
-### Phase 6 — Hardening
+### Phase 6 — Hardening and release (implemented in `v0.8.0`; target validation pending)
 
-- Tray menu, position/size memory, optional autostart, optional start hidden.
-- Installer and portable artifact with checksums.
-- Final privacy, originality, accessibility, and performance review.
+- Tray menu, window position/size memory, optional autostart, and optional
+  start-hidden launch.
+- Crash-safe local persistence with a previous-good backup slot and verified
+  clear-data reporting.
+- Packaging scripts for an NSIS installer, portable zip, release notes, and
+  SHA-256 checksums, plus a verification script.
+- Code-side privacy, originality, and accessibility review; the final
+  target-machine review and performance measurement remain pending.
+- Hardening model suite: 13/13 checks (`npm run test:hardening`); existing
+  Phase 2–5 suites and the production build pass.
+- **Pending target-machine gates:** Windows `cargo check` and release build,
+  installer/portable generation and checksum verification, window-state
+  restart/multi-monitor/150% DPI walkthrough, autostart sign-out/sign-in check,
+  hidden-launch flash check, clear-data verification, CSP DevTools check,
+  keyboard/accessibility review, and measured RAM/CPU. See the
+  [Phase 6 report](./phase-6-report.md); no performance numbers or artifact
+  hashes are claimed until they run.

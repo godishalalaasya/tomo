@@ -1,7 +1,7 @@
 {
   "name": "tomo",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,10 @@
     "test:schedule": "node scripts/test-schedule.mjs",
     "test:pomodoro": "node scripts/test-pomodoro.mjs",
     "test:voice": "node scripts/test-voice.mjs",
-    "check": "npm run test:stunts && npm run test:path && npm run test:schedule && npm run test:pomodoro && npm run test:voice && npm run build",
+    "test:hardening": "node scripts/test-hardening.mjs",
+    "check": "npm run test:stunts && npm run test:path && npm run test:schedule && npm run test:pomodoro && npm run test:voice && npm run test:hardening && npm run build",
+    "package:release": "powershell -ExecutionPolicy Bypass -File scripts/package-release.ps1",
+    "verify:release": "powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1",
     "tauri": "tauri"
   },
   "dependencies": {

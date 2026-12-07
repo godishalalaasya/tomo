@@ -45,6 +45,8 @@ export type Settings = {
   pomodoroAutoStart: boolean;
   breakSoundEnabled: boolean;
   breakBubbleEnabled: boolean;
+  autostart: boolean;
+  startHidden: boolean;
 };
 
 export type TimerApi = {

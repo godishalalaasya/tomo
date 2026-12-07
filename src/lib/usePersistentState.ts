@@ -1,26 +1,19 @@
 import { useEffect, useState } from "react";
+import { readStoredValue, writeStoredValue } from "./storage";
 
 export function usePersistentState<T>(
   key: string,
   initialValue: T,
   normalize?: (value: unknown) => T,
 ) {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const stored = window.localStorage.getItem(key);
-      const parsed = stored ? (JSON.parse(stored) as unknown) : initialValue;
-      return normalize ? normalize(parsed) : (parsed as T);
-    } catch {
-      return normalize ? normalize(initialValue) : initialValue;
-    }
-  });
+  const [value, setValue] = useState<T>(() =>
+    readStoredValue(window.localStorage, key, initialValue, normalize),
+  );
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Local persistence is a convenience; the app still works without it.
-    }
+    // Writes keep the previous good value as `${key}.bak`. A corrupt primary
+    // value is recovered on the next read instead of silently resetting data.
+    writeStoredValue(window.localStorage, key, value);
   }, [key, value]);
 
   return [value, setValue] as const;
