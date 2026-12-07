@@ -262,6 +262,18 @@ package; the raw executable and portable zip are also included. `verify:release`
 re-hashes every artifact and fails on a missing file or mismatch. The release is
 unsigned, so SmartScreen may warn on first run.
 
+## Windows CI
+
+The [Windows release validation](.github/workflows/windows-release.yml) workflow
+runs on `windows-latest` for every code change to `main` and on demand. It runs
+the model tests and frontend build, `cargo check`, the release build, the
+installer/portable packaging step, and `verify:release`, then uploads the
+artifacts and prints the SHA-256 checksums in the job summary.
+
+CI verifies the build and packaging path on Windows. It does not replace the
+target-machine walkthrough, interactive accessibility review, or RAM/CPU
+measurement listed in the [Phase 6 report](docs/phase-6-report.md).
+
 ## Performance on the target machine
 
 Target: Intel Core i3-1005G1 (2C/4T), 8 GB RAM, 150% display scaling.
