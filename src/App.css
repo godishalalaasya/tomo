@@ -4165,3 +4165,229 @@ select:focus-visible {
   font-size: 8.5px;
   letter-spacing: 0.03em;
 }
+
+/* Phase 5 - push-to-talk voice */
+
+.voice-select {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 10px;
+  color: var(--cream);
+  font-size: 10.5px;
+  background: rgba(11, 14, 20, 0.5);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+}
+
+.voice-select:focus {
+  border-color: rgba(78, 201, 176, 0.45);
+}
+
+.voice-select option {
+  color: var(--cream);
+  background: var(--panel);
+}
+
+.voice-consent {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.voice-consent__list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 6px;
+  padding-left: 17px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.voice-consent__list li::marker {
+  color: var(--teal);
+}
+
+.voice-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  /* Above modal backdrops: the microphone indicator must stay visible while
+     capture is active. */
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+
+.voice-dock__button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 248px;
+  padding: 8px 13px;
+  color: var(--cream);
+  text-align: left;
+  background: rgba(18, 25, 37, 0.96);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.voice-dock__button:hover,
+.voice-dock__button:focus-visible {
+  border-color: rgba(78, 201, 176, 0.45);
+  outline: none;
+}
+
+.voice-dock__button.is-listening {
+  background: rgba(78, 201, 176, 0.13);
+  border-color: rgba(78, 201, 176, 0.62);
+  box-shadow:
+    0 0 0 4px rgba(78, 201, 176, 0.08),
+    var(--shadow);
+}
+
+.voice-dock__button:active,
+.voice-dock__button.is-pressed {
+  transform: translateY(1px);
+}
+
+.voice-dock__icon {
+  display: grid;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  color: var(--muted);
+  background: rgba(242, 232, 213, 0.05);
+  border-radius: 50%;
+  place-items: center;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.voice-dock__button.is-listening .voice-dock__icon {
+  color: var(--ink);
+  background: var(--teal);
+  box-shadow: 0 0 14px rgba(78, 201, 176, 0.5);
+}
+
+.voice-dock__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.voice-dock__copy strong {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.voice-dock__copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-dock__button.is-listening .voice-dock__copy small {
+  color: var(--teal);
+}
+
+.voice-dock__bars {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+
+.voice-dock__bars i {
+  display: block;
+  width: 2px;
+  height: 5px;
+  background: var(--faint);
+  border-radius: 999px;
+}
+
+.voice-dock__button.is-listening .voice-dock__bars i {
+  background: var(--teal);
+  animation: voice-bar 780ms ease-in-out infinite;
+}
+
+.voice-dock__button.is-listening .voice-dock__bars i:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.voice-dock__button.is-listening .voice-dock__bars i:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+@keyframes voice-bar {
+  0%,
+  100% {
+    height: 5px;
+  }
+  50% {
+    height: 15px;
+  }
+}
+
+.voice-dock__privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  color: var(--teal);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(78, 201, 176, 0.08);
+  border: 1px solid rgba(78, 201, 176, 0.24);
+  border-radius: 999px;
+}
+
+.voice-dock__error {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(430px, calc(100vw - 40px));
+  padding: 7px 9px 7px 11px;
+  color: var(--cream);
+  font-size: 9.5px;
+  line-height: 1.4;
+  background: rgba(40, 22, 18, 0.97);
+  border: 1px solid rgba(240, 122, 62, 0.4);
+  border-radius: 9px;
+}
+
+.voice-dock__error > svg {
+  flex: none;
+  color: var(--ember);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-dock__button.is-listening .voice-dock__bars i {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .voice-dock {
+    right: 16px;
+    left: 16px;
+    transform: none;
+  }
+
+  .voice-dock__button {
+    min-width: 0;
+    width: 100%;
+  }
+}

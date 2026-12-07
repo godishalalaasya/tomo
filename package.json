@@ -1,7 +1,7 @@
 {
   "name": "tomo",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "test:path": "node scripts/test-path-model.mjs",
     "test:schedule": "node scripts/test-schedule.mjs",
     "test:pomodoro": "node scripts/test-pomodoro.mjs",
-    "check": "npm run test:stunts && npm run test:path && npm run test:schedule && npm run test:pomodoro && npm run build",
+    "test:voice": "node scripts/test-voice.mjs",
+    "check": "npm run test:stunts && npm run test:path && npm run test:schedule && npm run test:pomodoro && npm run test:voice && npm run build",
     "tauri": "tauri"
   },
   "dependencies": {

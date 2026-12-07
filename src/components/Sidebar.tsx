@@ -105,8 +105,8 @@ export function Sidebar({
           </button>
         </div>
         <div className="sidebar__signature">
-          <span>Tomo v0.6.0</span>
-          <span>Phase 4</span>
+          <span>Tomo v0.7.0</span>
+          <span>Phase 5</span>
         </div>
       </div>
     </aside>

@@ -30,7 +30,11 @@ export type IconName =
   | "arrow-down"
   | "pencil"
   | "split"
-  | "undo";
+  | "undo"
+  | "mic"
+  | "mic-off"
+  | "volume"
+  | "volume-x";
 
 const icons: Record<IconName, ReactNode> = {
   sun: (
@@ -167,6 +171,30 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <path d="M9 14L4 9l5-5" />
       <path d="M4 9h9a7 7 0 0 1 0 14h-3" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
+    </>
+  ),
+  "mic-off": (
+    <>
+      <path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.6-1.5" />
+      <path d="M5 10a7 7 0 0 0 10.8 6M19 10v1M12 17v5M8 22h8M3 3l18 18" />
+    </>
+  ),
+  volume: (
+    <>
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </>
+  ),
+  "volume-x": (
+    <>
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M22 9l-6 6M16 9l6 6" />
     </>
   ),
 };

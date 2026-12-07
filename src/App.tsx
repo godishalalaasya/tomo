@@ -5,6 +5,8 @@ import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { StuntOverlay } from "./components/StuntOverlay";
 import { TitleBar } from "./components/TitleBar";
+import { VoiceConsent } from "./components/VoiceConsent";
+import { VoiceDock } from "./components/VoiceDock";
 import { WindowResize } from "./components/WindowResize";
 import {
   activitySnapshot,
@@ -14,6 +16,7 @@ import {
   foregroundIsFullscreen,
   quitTomo,
   setCompactWindow,
+  setPushToTalkHotkey,
   setSummonHotkey,
   setVisibilityMode,
   SUMMON_EVENT,
@@ -68,6 +71,21 @@ import {
 import { useStuntDirector } from "./stunts/useStuntDirector";
 import { SessionConfirm, type PendingSession } from "./components/SessionConfirm";
 import type { Settings, StudySession, Task, View } from "./types";
+import {
+  DEFAULT_PTT_HOTKEY,
+  DEFAULT_VOICE_CONFIG,
+  MAX_VOICE_HISTORY,
+  normalizeVoiceConfig,
+  normalizeVoiceHistory,
+  parseVoiceCommand,
+  voiceReply,
+  type VoiceConfig,
+  type VoiceExchange,
+  type VoiceReplyContext,
+} from "./voice/model";
+import { getTtsProvider } from "./voice/providers";
+import { usePushToTalk } from "./voice/usePushToTalk";
+import { useSpeechVoices } from "./voice/useSpeechVoices";
 import { FocusView } from "./views/FocusView";
 import { LogView } from "./views/LogView";
 import { PathView } from "./views/PathView";
@@ -236,6 +254,18 @@ function App() {
     [],
     normalizeSchedules,
   );
+  const [voice, setVoice] = usePersistentState<VoiceConfig>(
+    "tomo.voice.v1",
+    DEFAULT_VOICE_CONFIG,
+    normalizeVoiceConfig,
+  );
+  const [voiceHistory, setVoiceHistory] = usePersistentState<VoiceExchange[]>(
+    "tomo.voice.history.v1",
+    [],
+    normalizeVoiceHistory,
+  );
+  const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
+  const speechVoices = useSpeechVoices(voice.enabled && voice.speakReplies);
   const [suggestions, setSuggestions] = useState<PathSuggestion[]>([]);
   const [undoStack, setUndoStack] = useState<PathUndoEntry[]>([]);
   const [intention, setIntention] = useState("");
@@ -257,6 +287,8 @@ function App() {
   const sessionStuntTimer = useRef<number | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
   const budget = useStuntBudget();
   const { snapshot: awareness } = useActivityAwareness(
     settings.activityAwareness,
@@ -292,6 +324,37 @@ function App() {
       }
     };
   }, []);
+
+  // Voice is opt-in per launch: register the accelerator only when the saved
+  // config is enabled and consent is present.
+  useEffect(() => {
+    if (!inTauri()) return;
+    const current = voiceRef.current;
+    if (!current.enabled) return;
+    void setPushToTalkHotkey(current.pttHotkey, true).catch((error) => {
+      setToast(errorMessage(error));
+      setVoice((state) => ({ ...state, enabled: false }));
+    });
+  }, [setVoice]);
+
+  // Transcript retention is a separate opt-in. Turning it off also removes the
+  // saved history instead of leaving stale text behind.
+  useEffect(() => {
+    if (voice.retainTranscripts) return;
+    try {
+      window.localStorage.removeItem("tomo.voice.history.v1");
+    } catch {
+      // Local storage can be unavailable; the in-memory history still clears.
+    }
+    if (voiceHistory.length > 0) setVoiceHistory([]);
+  }, [setVoiceHistory, voice.retainTranscripts, voiceHistory.length]);
+
+  // Never keep speaking from the tray or from a compact form after the full
+  // window disappears.
+  useEffect(() => {
+    if (windowVisible && !compact) return;
+    getTtsProvider("windows").cancel();
+  }, [compact, windowVisible]);
 
   useEffect(() => {
     if (!inTauri()) return;
@@ -687,6 +750,155 @@ function App() {
     ? growth.activeLook
     : pathModel.DEFAULT_LOOK_ID;
   const effectiveGrowth: Growth = { activeLook };
+
+  function handleVoiceCommand(transcript: string) {
+    const intent = parseVoiceCommand(transcript);
+    const context: VoiceReplyContext = {
+      phase: timer.phase,
+      running: timer.running,
+      paused: timerPaused,
+      remainingSeconds: timer.remainingSeconds,
+      todayFocus,
+      dailyGoal: settings.dailyGoal,
+    };
+
+    switch (intent.kind) {
+      case "start":
+        startFocus();
+        break;
+      case "pause":
+        if (timer.running) timer.pause();
+        break;
+      case "resume":
+        if (!timer.running) timer.start();
+        break;
+      case "skip":
+        skipPhase();
+        break;
+      case "end":
+        endEarly();
+        break;
+      case "navigate":
+        if (intent.view) setView(intent.view);
+        break;
+      case "add-task":
+        if (intent.taskTitle) addTask(intent.taskTitle, "Voice");
+        break;
+      default:
+        break;
+    }
+
+    let reply = voiceReply(intent, context);
+    if (intent.kind === "end" && (timer.running || timerPaused)) {
+      reply = "Session ended early. Nothing lost. No guilt.";
+    }
+
+    setToast(reply);
+    if (voice.speakReplies && !voice.muted && !settings.doNotDisturb) {
+      getTtsProvider("windows").speak(reply, {
+        voiceName: voice.voiceName,
+        rate: voice.rate,
+      });
+    }
+
+    if (voice.retainTranscripts) {
+      setVoiceHistory((current) =>
+        [
+          {
+            id: makeId("voice"),
+            at: new Date().toISOString(),
+            transcript,
+            reply,
+          },
+          ...current,
+        ].slice(0, MAX_VOICE_HISTORY),
+      );
+    }
+  }
+
+  const voiceInput = usePushToTalk({
+    config: voice,
+    windowVisible,
+    compact,
+    onCommand: handleVoiceCommand,
+    onNotice: setToast,
+  });
+
+  function updateVoice(patch: Partial<VoiceConfig>) {
+    if (patch.enabled === true && !voice.consentAccepted) {
+      setVoiceConsentOpen(true);
+      return;
+    }
+    if (patch.muted === true || patch.speakReplies === false) {
+      getTtsProvider("windows").cancel();
+    }
+    if (patch.enabled === false) {
+      voiceInput.abort();
+    }
+    setVoice((current) => ({ ...current, ...patch }));
+    if (patch.enabled !== undefined && inTauri()) {
+      void setPushToTalkHotkey(voice.pttHotkey, patch.enabled).catch((error) => {
+        setToast(errorMessage(error));
+        if (patch.enabled) {
+          setVoice((current) => ({ ...current, enabled: false }));
+        }
+      });
+    }
+  }
+
+  async function updatePttHotkey(hotkey: string): Promise<string | null> {
+    try {
+      if (voice.enabled && inTauri()) {
+        await setPushToTalkHotkey(hotkey, true);
+      }
+      setVoice((current) => ({ ...current, pttHotkey: hotkey }));
+      return null;
+    } catch (error) {
+      return errorMessage(error);
+    }
+  }
+
+  function acceptVoiceConsent() {
+    setVoice((current) => ({
+      ...current,
+      enabled: true,
+      consentAccepted: true,
+    }));
+    setVoiceConsentOpen(false);
+    setToast("Voice armed. Hold push-to-talk, speak, and release.");
+    if (inTauri()) {
+      void setPushToTalkHotkey(voice.pttHotkey, true).catch((error) => {
+        setToast(errorMessage(error));
+        setVoice((current) => ({ ...current, enabled: false }));
+      });
+    }
+  }
+
+  function cancelVoiceConsent() {
+    setVoiceConsentOpen(false);
+  }
+
+  function testVoice() {
+    const provider = getTtsProvider("windows");
+    if (!provider.isSupported()) {
+      setToast("No speech voices are available in this WebView.");
+      return;
+    }
+    const played = provider.speak(
+      "Tomo here. Loud, local, and not cloning anybody.",
+      { voiceName: voice.voiceName, rate: voice.rate },
+    );
+    setToast(played ? "Voice test playing." : "No speech voices are available.");
+  }
+
+  function clearVoiceHistory() {
+    setVoiceHistory([]);
+    setToast("Saved transcripts cleared. Audio was never stored.");
+  }
+
+  useEffect(() => {
+    if (compact) voiceInput.abort();
+  }, [compact, voiceInput.abort]);
 
   function pushUndo(label: string) {
     setUndoStack((stack) => [
@@ -1084,7 +1296,7 @@ function App() {
 
   function clearData() {
     const confirmed = window.confirm(
-      "Clear all local tasks, sessions, study path, ranks, looks, schedules, Pomodoro presets, and preferences? This cannot be undone.",
+      "Clear all local tasks, sessions, study path, ranks, looks, schedules, Pomodoro presets, voice preferences, saved transcripts, and preferences? This cannot be undone.",
     );
     if (!confirmed) return;
     setTasks(defaultTasks.map((task) => ({ ...task })));
@@ -1096,6 +1308,11 @@ function App() {
     setUndoStack([]);
     setPomodoro(normalizePomodoroConfig(DEFAULT_POMODORO_CONFIG));
     setSchedules([]);
+    setVoice({ ...DEFAULT_VOICE_CONFIG });
+    setVoiceHistory([]);
+    setVoiceConsentOpen(false);
+    voiceInput.abort();
+    getTtsProvider("windows").cancel();
     setPendingSession(null);
     setFocusTopicId("");
     setScheduleNotice(null);
@@ -1105,6 +1322,7 @@ function App() {
     timer.endEarly();
     if (timer.phase !== "focus") timer.skip();
     void setSummonHotkey(DEFAULT_SUMMON_HOTKEY).catch(() => undefined);
+    void setPushToTalkHotkey(DEFAULT_PTT_HOTKEY, false).catch(() => undefined);
     if (sessionStuntTimer.current !== null) {
       window.clearTimeout(sessionStuntTimer.current);
       sessionStuntTimer.current = null;
@@ -1285,6 +1503,10 @@ function App() {
                   pomodoro={pomodoro}
                   schedules={schedules}
                   awareness={awareness}
+                  voice={voice}
+                  speechVoices={speechVoices}
+                  voiceListening={voiceInput.listening}
+                  voiceHistoryCount={voiceHistory.length}
                   onChange={updateSettings}
                   onClearData={clearData}
                   onHotkeyChange={updateHotkey}
@@ -1292,6 +1514,10 @@ function App() {
                   onQuit={() => void quit()}
                   onPomodoroChange={updatePomodoroConfig}
                   onSchedulesChange={setSchedules}
+                  onVoiceChange={updateVoice}
+                  onPttHotkeyChange={updatePttHotkey}
+                  onTestVoice={testVoice}
+                  onClearVoiceHistory={clearVoiceHistory}
                 />
               ) : null}
             </main>
@@ -1319,7 +1545,27 @@ function App() {
         </div>
       ) : null}
 
+      {!compact ? (
+        <VoiceDock
+          enabled={voice.enabled}
+          listening={voiceInput.listening}
+          interim={voiceInput.interim}
+          error={voiceInput.error}
+          hotkey={voice.pttHotkey}
+          onStart={voiceInput.start}
+          onStop={voiceInput.stop}
+          onDismissError={voiceInput.clearError}
+        />
+      ) : null}
+
       <StuntOverlay stunt={director.current} />
+
+      {voiceConsentOpen ? (
+        <VoiceConsent
+          onAccept={acceptVoiceConsent}
+          onCancel={cancelVoiceConsent}
+        />
+      ) : null}
 
       {pendingSession ? (
         <SessionConfirm

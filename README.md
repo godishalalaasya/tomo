@@ -4,13 +4,14 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 4 implemented (`v0.6.0`); Windows target validation pending.**
+**Status: Phase 5 implemented (`v0.7.0`); Windows target validation pending.**
 Tomo is a resizable desktop app with local tasks, custom Pomodoro sessions, a
 study log, an editable study path, ranks and unlockable looks, scheduled
-appearances, opt-in activity awareness, progress, settings, full summon control,
-and five short event-driven stunts. He can be called by a global hotkey, a tray
-click, or a click on his compact form, and he never self-appears in "Only when I
-call him" mode.
+appearances, opt-in activity awareness, push-to-talk voice, progress, settings,
+full summon control, and five short event-driven stunts. He can be called by a
+global hotkey, a tray click, or a click on his compact form, and he never
+self-appears in "Only when I call him" mode. Voice input is off by default, opens
+only while push-to-talk is held, and never listens in the background.
 
 > Phase 0 is complete and unchanged. Its spike report and measurements remain in
 > [docs/phase-0-report.md](docs/phase-0-report.md).
@@ -36,6 +37,19 @@ call him" mode.
   keys, screen capture, window titles, or content.
 - Optional break bubble and a locally generated two-note chime, both suppressed
   by quiet hours, DND, and reduced motion.
+- Push-to-talk voice, off by default: hold the on-screen control or
+  `Alt+Shift+Space`, see the listening indicator, and release to send. The
+  global shortcut restores the full window first so the indicator is visible.
+  The microphone closes on release, hide, compact mode, backgrounding, disable,
+  or clear-data.
+- Explicit first-use microphone consent that explains the Windows/WebView
+  recognizer and its possible online speech path. No audio is recorded or
+  stored, and no cloud voice endpoint is bundled.
+- Voice commands for start, pause, resume, skip, end, status, navigation, and
+  adding tasks. Spoken replies use installed Windows voices with mute, voice,
+  and speed controls.
+- Optional transcript retention, off by default and capped at 20 local
+  transcript-and-reply pairs.
 - Local study tasks with subjects, completion, and deletion.
 - Editable study path: create, rename, reorder, split, and delete subjects,
   topics, and milestones; per-topic notes and due dates; status only changes
@@ -57,8 +71,9 @@ call him" mode.
   rules as every other celebration.
 - Daily focus goal, weekly rhythm chart, session history, and streak-free
   progress language.
-- Local persistence for tasks, sessions, the study path, ranks/looks, and
-  preferences, plus a confirmed **Clear local data** action.
+- Local persistence for tasks, sessions, the study path, ranks/looks, voice
+  preferences, opt-in transcripts, and settings, plus a confirmed **Clear local
+  data** action.
 - Reduced-motion support: idle animation stops and large stunts become small
   mood reactions; periodic idle animation avoids continuous compositor work.
 - Original boar-masked character with six moods and an `AnimationAdapter`
@@ -86,15 +101,14 @@ call him" mode.
 
 ## Planned next
 
-- **Target-machine validation (Phases 2, 3, and 4):** run the Windows restart,
-  suppression, persistence, and peak-animation checks listed in the
+- **Target-machine validation (Phases 2, 3, 4, and 5):** run the Windows
+  restart, suppression, persistence, and peak-animation checks listed in the
   [Phase 2 report](docs/phase-2-report.md), the path/rank checks in the
-  [Phase 3 report](docs/phase-3-report.md), and the schedule/Pomodoro/awareness
-  checks in the [Phase 4 report](docs/phase-4-report.md). The code and model
-  tests are done; the performance gates are not claimed yet.
-- **Voice (Phase 5):** push-to-talk only, a visible microphone indicator, TTS
-  mute and provider abstraction, Windows speech by default, cloud voice only by
-  explicit opt-in, and no real-voice cloning.
+  [Phase 3 report](docs/phase-3-report.md), the schedule/Pomodoro/awareness
+  checks in the [Phase 4 report](docs/phase-4-report.md), and the microphone,
+  WebView2 speech, TTS, and transcript checks in the
+  [Phase 5 report](docs/phase-5-report.md). The code and model tests are done;
+  the performance gates are not claimed yet.
 - **Hardening and release (Phase 6):** tray menu, window position/size memory,
   optional autostart and start-hidden behavior, installer and portable artifacts
   with checksums, final privacy/accessibility/originality review, and target
@@ -161,9 +175,15 @@ sessions, fullscreen apps, and reduced motion.
   suppression during focus, fullscreen, quiet hours, DND, hidden/minimized
   windows, compact mode, and reduced motion. One at a time, never blocking
   input, and no idle loop. Rank-up celebrations use the same rules.
-- **Voice (planned):** push-to-talk only, visible microphone indicator, no audio
-  stored by default, TTS mute toggle, Windows speech by default, cloud voice only
-  as explicit opt-in, and no real-voice cloning.
+- **Voice:** push-to-talk only with a visible microphone indicator and explicit
+  first-use consent. No audio is stored, recordings never leave the app, and
+  transcripts are a separate opt-in capped at 20 local pairs. Spoken replies use
+  installed Windows voices with mute, voice, and speed controls. Provider
+  interfaces keep the UI stable, the cloud slot ships inert, and no real voice is
+  cloned.
+- **Voice commands:** start, pause, resume, skip, end, status, open any main view,
+  and add a task. Unknown speech never triggers an action, and voice commands
+  cannot log a session or change path status on their own.
 
 These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 [Definition of Done](docs/definition-of-done.md).
@@ -177,7 +197,7 @@ These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
-| 5 | Voice | Planned |
+| 5 | Voice | Implemented (`v0.7.0`); target validation pending |
 | 6 | Hardening and release | Planned |
 
 ## Stack
@@ -245,6 +265,13 @@ private working set with no hidden idle CPU increase. The
 [Phase 4 report](docs/phase-4-report.md) lists the Windows checks and records no
 performance numbers until they run.
 
+Phase 5 `v0.7.0` adds one extra global shortcut while voice input is enabled,
+push-to-talk capture only while held, and speech synthesis only for direct
+replies. Voice is off by default, so idle cost is expected to be effectively
+zero; the Windows speech stack owns active recognition/TTS cost. The
+[Phase 5 report](docs/phase-5-report.md) lists the target checks and records no
+performance numbers until they run.
+
 Performance rules for later phases:
 
 - No continuous animation loops; idle animation is periodic and suspends while
@@ -261,6 +288,9 @@ Performance rules for later phases:
   focus session, during quiet hours/DND, or under reduced motion.
 - Activity awareness is off by default and polls only every 20 seconds while
   visible, reading fullscreen, OS DND, and idle time — never input content.
+- Voice is push-to-talk only: no wake word, no background capture, no audio
+  files. The microphone indicator is visible whenever capture is active, and
+  transcripts are retained only by a separate opt-in.
 - AI path suggestions are cloud-only on explicit request by default; a local
   model is not recommended on 8 GB and is never enabled by default.
 - Windows speech is the default voice path; local speech models are a stretch
@@ -276,9 +306,16 @@ Performance rules for later phases:
 - Activity awareness is opt-in and limited to foreground fullscreen state,
   Windows notification state, and system idle seconds. It never reads keys,
   screen pixels, window titles, browsing history, or content.
-- No always-listening microphone. Voice is push-to-talk only.
+- Voice is push-to-talk only, off by default, with a visible microphone
+  indicator and first-use consent. No audio is recorded or stored. The
+  Windows/WebView recognizer may use Microsoft's online speech service on some
+  systems; the consent notice says so. Spoken replies use installed Windows
+  voices locally.
+- Transcript retention is a separate opt-in, off by default and capped at 20
+  local pairs. No audio files are left behind.
 - No network calls unless a cloud voice provider or AI path suggestion is
-  explicitly requested, with a clear data-sent notice.
+  explicitly requested, with a clear data-sent notice. No cloud voice endpoint
+  is configured in this build.
 - AI path suggestions are never applied without per-change approval and can
   never overwrite the user's path. This build's suggestion drafts are generated
   locally; no AI provider is called.
@@ -309,6 +346,12 @@ Performance rules for later phases:
   topic links, and optional break bubble/sound. The Windows walkthrough, target
   measurements, and Git tag are pending. See the
   [release notes](docs/release-notes-v0.6.0.md).
+- **v0.7.0 (release candidate)** — Phase 5: push-to-talk voice with a visible
+  listening indicator and first-use consent, voice commands, local Windows TTS
+  with mute/voice/speed controls, provider boundaries, and opt-in transcript
+  retention. No audio is recorded, the cloud slot is inert, and no voice is
+  cloned. The Windows walkthrough, target measurements, and Git tag are pending.
+  See the [release notes](docs/release-notes-v0.7.0.md).
 
 ## Project layout
 
@@ -321,6 +364,7 @@ src/
   pomodoro/           Preset model and wall-clock Pomodoro hook
   schedule/           Schedule model and next-occurrence rules
   stunts/             Stunt catalogue, suppression policy, director
+  voice/              Voice model, push-to-talk hook, TTS/STT providers
   views/              Today, Focus, Study path, Study log, Progress, Settings
 src-tauri/            Rust/Tauri backend, window config, tray, hotkey, icons
 docs/
@@ -329,11 +373,13 @@ docs/
   phase-2-report.md   Stunts, suppression matrix, and pending target checks
   phase-3-report.md   Path edits, ranks, looks, suggestions, and pending checks
   phase-4-report.md   Awareness, schedules, Pomodoro, and pending checks
+  phase-5-report.md   Push-to-talk voice, privacy, and pending checks
   release-notes-v0.2.0.md
   release-notes-v0.3.0.md
   release-notes-v0.4.0.md
   release-notes-v0.5.0.md
   release-notes-v0.6.0.md
+  release-notes-v0.7.0.md
   roadmap.md          Phases, theme, personality, RAM/CPU impact
   definition-of-done.md
 scripts/icon.html     Source for the original app icon
@@ -343,6 +389,7 @@ scripts/test-path-model.mjs
 scripts/test-pomodoro.mjs
 scripts/test-schedule.mjs
 scripts/test-stunt-policy.mjs
+scripts/test-voice.mjs
 scripts/validate-window.ps1
 scripts/validate-drag-resize.ps1
 scripts/validate-summon.ps1

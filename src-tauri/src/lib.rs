@@ -26,6 +26,7 @@ struct AppState {
     visible: AtomicBool,
     normal_bounds: Mutex<Option<(PhysicalPosition<i32>, PhysicalSize<u32>)>>,
     summon_hotkey: Mutex<Option<Shortcut>>,
+    ptt_hotkey: Mutex<Option<Shortcut>>,
 }
 
 impl Default for AppState {
@@ -36,6 +37,7 @@ impl Default for AppState {
             visible: AtomicBool::new(false),
             normal_bounds: Mutex::new(None),
             summon_hotkey: Mutex::new(None),
+            ptt_hotkey: Mutex::new(None),
         }
     }
 }
@@ -149,6 +151,45 @@ fn summon(app: &AppHandle) {
     show_main(app, true, true);
 }
 
+fn register_ptt_hotkey(app: &AppHandle, hotkey: &str) -> Result<(), String> {
+    let next = Shortcut::try_from(hotkey)
+        .map_err(|_| "That push-to-talk key isn't supported by Windows.".to_string())?;
+    let state = app.state::<AppState>();
+    let mut current = state
+        .ptt_hotkey
+        .lock()
+        .map_err(|_| "The push-to-talk shortcut is unavailable.".to_string())?;
+
+    if current.as_ref() == Some(&next) {
+        return Ok(());
+    }
+
+    let shortcuts = app.global_shortcut();
+    shortcuts.register(next).map_err(|error| {
+        format!(
+            "Windows would not register {hotkey} for push-to-talk. Another app may already use it. ({error})"
+        )
+    })?;
+
+    if let Some(previous) = *current {
+        let _ = shortcuts.unregister(previous);
+    }
+    *current = Some(next);
+    Ok(())
+}
+
+fn unregister_ptt_hotkey(app: &AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let mut current = state
+        .ptt_hotkey
+        .lock()
+        .map_err(|_| "The push-to-talk shortcut is unavailable.".to_string())?;
+    if let Some(previous) = current.take() {
+        let _ = app.global_shortcut().unregister(previous);
+    }
+    Ok(())
+}
+
 fn register_summon_hotkey(app: &AppHandle, hotkey: &str) -> Result<(), String> {
     let next = Shortcut::try_from(hotkey)
         .map_err(|_| "That key combination isn't supported by Windows.".to_string())?;
@@ -246,6 +287,17 @@ async fn set_compact_window(app: AppHandle, compact: bool) -> Result<(), String>
 #[tauri::command]
 async fn set_summon_hotkey(app: AppHandle, hotkey: String) -> Result<(), String> {
     register_summon_hotkey(&app, hotkey.trim())
+}
+
+/// Enables or removes the push-to-talk accelerator. The native layer only
+/// forwards press and release events to the WebView; it never captures audio.
+#[tauri::command]
+async fn set_ptt_hotkey(app: AppHandle, hotkey: String, enabled: bool) -> Result<(), String> {
+    if enabled {
+        register_ptt_hotkey(&app, hotkey.trim())
+    } else {
+        unregister_ptt_hotkey(&app)
+    }
 }
 
 #[tauri::command]
@@ -428,13 +480,39 @@ pub fn run() {
             hide_window,
             set_compact_window,
             set_summon_hotkey,
+            set_ptt_hotkey,
             quit_tomo,
             foreground_is_fullscreen,
             activity_snapshot
         ])
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
+                .with_handler(|app, shortcut, event| {
+                    let state = app.state::<AppState>();
+                    let is_ptt = state
+                        .ptt_hotkey
+                        .lock()
+                        .ok()
+                        .and_then(|value| *value)
+                        == Some(*shortcut);
+
+                    if is_ptt {
+                        match event.state {
+                            ShortcutState::Pressed => {
+                                // Push-to-talk is an explicit call. Bring the full
+                                // window forward so the microphone indicator is
+                                // never hidden behind another app.
+                                restore_full(app);
+                                show_main(app, true, false);
+                                let _ = app.emit("tomo://ptt-start", ());
+                            }
+                            ShortcutState::Released => {
+                                let _ = app.emit("tomo://ptt-stop", ());
+                            }
+                        }
+                        return;
+                    }
+
                     if event.state == ShortcutState::Pressed {
                         summon(app);
                     }

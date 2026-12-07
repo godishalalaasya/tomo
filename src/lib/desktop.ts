@@ -5,6 +5,8 @@ import { inTauri } from "./tauri";
 export const VISIBILITY_EVENT = "tomo://visibility";
 export const SUMMON_EVENT = "tomo://summon";
 export const COMPACT_EVENT = "tomo://compact";
+export const PTT_START_EVENT = "tomo://ptt-start";
+export const PTT_STOP_EVENT = "tomo://ptt-stop";
 
 export type ActivitySnapshot = {
   fullscreen: boolean;
@@ -37,6 +39,15 @@ export async function setCompactWindow(compact: boolean) {
 export async function setSummonHotkey(hotkey: string) {
   if (!inTauri()) return;
   await invoke("set_summon_hotkey", { hotkey });
+}
+
+/**
+ * Registers or removes the push-to-talk accelerator. The native side emits
+ * press/release events only; it never opens the microphone itself.
+ */
+export async function setPushToTalkHotkey(hotkey: string, enabled: boolean) {
+  if (!inTauri()) return;
+  await invoke("set_ptt_hotkey", { hotkey, enabled });
 }
 
 export async function setVisibilityMode(mode: VisibilityMode) {

@@ -197,15 +197,31 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   [Phase 4 report](./phase-4-report.md); no performance numbers are claimed
   until they run.
 
-### Phase 5 — Voice
+### Phase 5 — Voice (implemented in `v0.7.0`; target validation pending)
 
-- Push-to-talk only, with a visible microphone indicator.
-- TTS mute toggle and provider abstraction.
-- Windows built-in speech by default.
-- Cloud voice requires explicit opt-in and a clear data-sent notice.
-- No audio stored by default; no real-voice cloning.
-- Local model option, if shipped, is clearly labelled as heavy for 8 GB and is
-  never enabled by default.
+- Voice input is off by default and requires an explicit first-use microphone
+  consent; stored enabled data without consent normalizes back to off.
+- Push-to-talk only, through the visible button and a native global shortcut,
+  with the listening indicator visible for the whole capture window.
+- Releasing the key, hiding the window, compact mode, backgrounding, disabling
+  voice, or clearing data closes the microphone path.
+- No audio is recorded, buffered to disk, or stored. Transcript retention is a
+  separate opt-in, off by default and capped at 20 local pairs.
+- TTS mute toggle, voice picker, speed control, test line, and provider
+  abstraction. Windows installed voices are the only available provider.
+- The Windows/WebView recognizer's possible online speech path is disclosed
+  before first use; no cloud endpoint or key ships in the build.
+- Local command parsing never logs sessions, changes path status, or spends the
+  proactive budget on its own; unknown speech triggers nothing.
+- No real-voice cloning; only installed synthetic Windows voices are used.
+- Voice model tests: 13/13 (`npm run test:voice`); production build passes.
+- **Pending target-machine gates:** Windows restart/persistence walkthrough,
+  WebView2 speech-recognition availability check, interactive microphone/TTS
+  review, and measured incremental RAM/CPU. See the
+  [Phase 5 report](./phase-5-report.md); no performance numbers are claimed until
+  they run.
+- Local model options, if ever shipped, are clearly labelled as heavy for 8 GB
+  and are never enabled by default.
 
 ### Phase 6 — Hardening
 

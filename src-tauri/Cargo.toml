@@ -1,6 +1,6 @@
 [package]
 name = "tomo"
-version = "0.6.0"
+version = "0.7.0"
 description = "Tomo — a boar-masked study companion"
 authors = ["Laasya Godishala"]
 edition = "2024"

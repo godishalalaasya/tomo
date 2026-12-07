@@ -3,6 +3,8 @@ import type { Settings, VisibilityMode } from "../types";
 import type { PomodoroConfig } from "../pomodoro/model";
 import type { ScheduleEntry } from "../schedule/model";
 import type { ActivitySnapshot } from "../lib/desktop";
+import type { VoiceConfig } from "../voice/model";
+import type { VoiceOption } from "../voice/providers";
 import { formatMinutes } from "../lib/format";
 import {
   formatHotkey,
@@ -21,6 +23,7 @@ import { Toggle } from "../components/Toggle";
 import { PomodoroSettings } from "../components/PomodoroSettings";
 import { ScheduleSettings } from "../components/ScheduleSettings";
 import { AwarenessSettings } from "../components/AwarenessSettings";
+import { VoiceSettings } from "../components/VoiceSettings";
 
 const visibilityModes: { id: VisibilityMode; label: string; description: string }[] = [
   {
@@ -46,6 +49,10 @@ export function SettingsView({
   pomodoro,
   schedules,
   awareness,
+  voice,
+  speechVoices,
+  voiceListening,
+  voiceHistoryCount,
   onChange,
   onClearData,
   onHotkeyChange,
@@ -53,12 +60,20 @@ export function SettingsView({
   onQuit,
   onPomodoroChange,
   onSchedulesChange,
+  onVoiceChange,
+  onPttHotkeyChange,
+  onTestVoice,
+  onClearVoiceHistory,
 }: {
   settings: Settings;
   budgetSpent: number;
   pomodoro: PomodoroConfig;
   schedules: ScheduleEntry[];
   awareness: ActivitySnapshot | null;
+  voice: VoiceConfig;
+  speechVoices: VoiceOption[];
+  voiceListening: boolean;
+  voiceHistoryCount: number;
   onChange: (patch: Partial<Settings>) => void;
   onClearData: () => void;
   onHotkeyChange: (hotkey: string) => Promise<string | null>;
@@ -66,6 +81,10 @@ export function SettingsView({
   onQuit: () => void;
   onPomodoroChange: (next: PomodoroConfig) => void;
   onSchedulesChange: (next: ScheduleEntry[]) => void;
+  onVoiceChange: (patch: Partial<VoiceConfig>) => void;
+  onPttHotkeyChange: (hotkey: string) => Promise<string | null>;
+  onTestVoice: () => void;
+  onClearVoiceHistory: () => void;
 }) {
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -444,6 +463,17 @@ export function SettingsView({
           onChange={onChange}
         />
 
+        <VoiceSettings
+          voice={voice}
+          voices={speechVoices}
+          listening={voiceListening}
+          historyCount={voiceHistoryCount}
+          onChange={onVoiceChange}
+          onPttHotkeyChange={onPttHotkeyChange}
+          onTestVoice={onTestVoice}
+          onClearHistory={onClearVoiceHistory}
+        />
+
         <section className="panel settings-panel">
           <div className="panel__header">
             <div>
@@ -505,12 +535,12 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.6.0</h2>
+            <h2>Tomo v0.7.0</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
-              Phase 4 adds opt-in activity awareness, scheduled appearances,
-              custom Pomodoro presets, topic-linked sessions, and confirmation
-              before logging.
+              Phase 5 adds push-to-talk voice, a visible microphone indicator,
+              local Windows speech replies, voice commands, and strict
+              transcript-retention controls. There is no always-listening mode.
             </p>
             <div className="about-panel__meta">
               <span>Original character</span>

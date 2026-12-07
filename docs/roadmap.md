@@ -66,7 +66,7 @@ a wall of KPI cards.
 | 2 | Stunts and personality | Implemented (`v0.4.0`); target validation pending |
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
-| 5 | Voice | Planned |
+| 5 | Voice | Implemented (`v0.7.0`); target validation pending |
 | 6 | Hardening and release | Planned |
 
 The numbering is a sequence, not a calendar. Stunts follow the character shell,
@@ -307,25 +307,55 @@ and memory/CPU measurement still need to run on the target i3-1005G1 / 8 GB
 machine before the phase is marked complete. No Phase 4 performance numbers are
 claimed yet. See the [Phase 4 report](./phase-4-report.md).
 
-### Phase 5 — Voice
+### Phase 5 — Voice (implemented in `v0.7.0`, target validation pending)
 
 Push-to-talk only. Tomo never listens in the background.
 
-- Push-to-talk hotkey, visible microphone indicator while capture is active.
-- No audio stored by default. Transcript retention is a separate explicit
-  choice.
-- Text-to-speech replies with a mute toggle and voice/speed controls.
-- Provider interfaces for swappable STT and TTS:
-  - Windows built-in speech as the default.
-  - Cloud voice only as explicit opt-in, with a clear notice that audio/text is
-    sent to the provider.
-  - Local models as a stretch goal, clearly marked as heavy on an 8 GB machine.
-- No cloning of any real voice actor; only original or licensed synthetic
-  voices.
+**Shipped in `v0.7.0`**
+
+- Voice input is **off by default** and cannot be enabled without accepting a
+  dedicated microphone notice. Stored “enabled” data without consent normalizes
+  back to off.
+- Push-to-talk through the visible on-screen control, the in-app shortcut, and a
+  native global shortcut (`Alt+Shift+Space` by default). The native layer only
+  forwards press/release events; the WebView owns capture.
+- The floating **Listening…** pill is visible for the entire capture window and
+  shows live interim words. Releasing, hiding the window, entering compact mode,
+  backgrounding the app, disabling voice, or clearing data aborts capture.
+- No audio is recorded, buffered to disk, or stored. The app receives recognized
+  text only.
+- Transcript retention is a separate explicit opt-in, off by default, capped at
+  20 local transcript-and-reply pairs, and cleared when turned off or when local
+  data is cleared.
+- Text-to-speech replies use the voices installed in Windows through the
+  WebView speech-synthesis engine. Settings includes spoken-reply and mute
+  toggles, a voice picker, a 0.60–1.60× speed control, and a test line. Mute stops
+  current speech; manual DND suppresses replies. Only local synthesis voices are
+  offered; if the engine exposes only remote voices, spoken audio is skipped
+  rather than uploading reply text. Hiding the window or entering compact mode
+  stops current speech.
+- Local command parsing for start, pause, resume, skip, end, status, navigation,
+  adding a task, and help. Unknown speech triggers nothing, and voice commands
+  cannot log sessions or change path status on their own.
+- `SttProvider` and `TtsProvider` interfaces. The Windows provider is the only
+  available implementation; the cloud slot is inert with no endpoint or key.
+- The consent notice discloses that the Windows/WebView recognizer may use
+  Microsoft's online speech service on some systems. Tomo bundles no cloud voice
+  provider.
+- No real voice is cloned; only installed synthetic Windows voices are used.
+- Voice model tests: 13/13 checks (`npm run test:voice`), alongside the existing
+  28/28 stunt, 17/17 path, 14/14 schedule, and 9/9 Pomodoro suites. TypeScript
+  production build passes.
 
 **Exit criteria:** microphone never opens without push-to-talk; indicator and
 mute work; provider swap does not change UI; privacy notice shown before the
 first cloud request; no audio files left behind; RAM impact recorded.
+
+Status: code and model tests pass. The Windows restart walkthrough, WebView2
+speech-recognition check, interactive microphone/TTS review, and RAM/CPU
+measurement still need to run on the target i3-1005G1 / 8 GB machine before the
+phase is marked complete. No Phase 5 performance numbers are claimed yet. See
+the [Phase 5 report](./phase-5-report.md).
 
 ### Phase 6 — Hardening and release
 
@@ -369,6 +399,13 @@ are small local JSON arrays. The expected impact is under 2 MB private working
 set; the target measurement, restart persistence, and live Windows DND/fullscreen
 walkthrough remain pending in the [Phase 4 report](./phase-4-report.md).
 
+Phase 5 `v0.7.0` adds one extra global shortcut registration only while voice
+input is enabled, push-to-talk capture only while held, and speech synthesis only
+for direct replies. Voice is off by default, so idle cost should be effectively
+zero. The Windows speech stack owns active recognition/TTS cost. The target
+measurement, WebView2 speech check, and microphone lifecycle walkthrough remain
+pending in the [Phase 5 report](./phase-5-report.md).
+
 | Area | Expected impact | Guardrail |
 |---|---|---|
 | Phase 1 app shell UI | Measured 166.4 MB private working set in `v0.3.0`; WebView2 dominates | Budget ≤200 MB private working set; measure release build |
@@ -383,9 +420,9 @@ walkthrough remain pending in the [Phase 4 report](./phase-4-report.md).
 | Stunts (Rive, optional) | +10–25 MB runtime/textures, GPU work | Only after measuring; keep SVG fallback |
 | Growth data | <1 MB | JSON or SQLite; no background jobs |
 | Activity awareness | <5 MB expected | Off by default; 20 s polling only while visible and enabled; native snapshot reads only fullscreen, OS DND, and idle time |
-| Windows built-in TTS/STT | Low app overhead; OS speech services | Push-to-talk only; no persistent audio |
-| Cloud voice | Negligible local memory | Explicit opt-in; clear data-sent notice |
-| Local STT/TTS models | 200 MB–2 GB+, not appropriate for everyday 8 GB use | Stretch goal only; off by default |
+| Windows built-in TTS/STT | Low app overhead; OS speech services own active work; no idle recognition | Push-to-talk only; no persistent audio; visible indicator; target measurement pending |
+| Cloud voice | Negligible local memory | Slot is inert in this build; explicit opt-in and data-sent notice required before any future provider |
+| Local STT/TTS models | 200 MB–2 GB+, not appropriate for everyday 8 GB use | Stretch goal only; off by default; not shipped |
 
 ## Related documents
 
@@ -395,8 +432,10 @@ walkthrough remain pending in the [Phase 4 report](./phase-4-report.md).
 - [Phase 2 report](./phase-2-report.md)
 - [Phase 3 report](./phase-3-report.md)
 - [Phase 4 report](./phase-4-report.md)
+- [Phase 5 report](./phase-5-report.md)
 - [Release notes v0.3.0](./release-notes-v0.3.0.md)
 - [Release notes v0.4.0](./release-notes-v0.4.0.md)
 - [Release notes v0.5.0](./release-notes-v0.5.0.md)
 - [Release notes v0.6.0](./release-notes-v0.6.0.md)
+- [Release notes v0.7.0](./release-notes-v0.7.0.md)
 - [Character animation adapter](../src/character/README.md)
