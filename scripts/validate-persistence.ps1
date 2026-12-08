@@ -251,6 +251,7 @@ if ([math]::Abs($saved.width - $restoredClient.Width) -gt 8 -or [math]::Abs($sav
 
 # 2. Maximize through the titlebar so Tauri records the state, wait for the
 # save, then relaunch and confirm the maximized state.
+$handle = $second.Handle
 Invoke-StateButton "Maximize window" `
     { [TomoPersist]::IsZoomed($second.Handle) } "the window to maximize"
 Wait-For { (Read-SavedState).maximized } "the maximized state to save" 8
