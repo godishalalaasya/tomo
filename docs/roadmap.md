@@ -448,9 +448,11 @@ target-build hashes are claimed until they run.
 - A summon-hotkey conflict now falls back to the default and leaves a
   persistent notice in Settings instead of a transient error.
 - Data-backup model suite: 30/30 checks (`npm run test:backup`), file-storage
-  migration and facade checks: 13/13 (`npm run test:file-storage`), Rust storage
-  tests for atomic writes, backup rotation, schema protection, import, and
-  clear, alongside 20/20 hardening checks (`npm run test:hardening`) and the
+  migration and facade checks: 13/13 (`npm run test:file-storage`), 8/8 Rust
+  storage tests for atomic writes, backup rotation, schema protection, import,
+  and clear, plus a Windows packaged-app check for file-store creation, the
+  migration marker, restart persistence, and corrupt-primary recovery. These
+  sit alongside 20/20 hardening checks (`npm run test:hardening`) and the
   existing Phase 2–5 suites. TypeScript production build passes.
 - No background work, polling, or network calls were added. Export and import
   are user-initiated; backups are plain local files and no data leaves the

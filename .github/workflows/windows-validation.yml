@@ -11,6 +11,7 @@ on:
       - "scripts/validate-window.ps1"
       - "scripts/validate-persistence.ps1"
       - "scripts/validate-launch-preferences.ps1"
+      - "scripts/validate-storage.ps1"
       - "scripts/measure-app.ps1"
       - "scripts/diagnose-windows-launch.ps1"
       - "package.json"
@@ -91,6 +92,12 @@ jobs:
           "Display: $((Get-CimInstance Win32_VideoController | Select-Object -First 1).Name)"
           Get-ChildItem "src-tauri\target\release\tomo.exe" | Select-Object FullName, Length, LastWriteTime
 
+      - name: Validate file-backed app storage
+        shell: pwsh
+        run: |
+          ./scripts/validate-storage.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
+            Tee-Object -FilePath validate-storage.log
+
       - name: Diagnose the Windows launch
         shell: pwsh
         continue-on-error: true
@@ -153,6 +160,7 @@ jobs:
             measure-visible.log
             validate-launch-preferences.log
             validate-persistence.log
+            validate-storage.log
             validate-window.log
           if-no-files-found: warn
           retention-days: 14

@@ -71,8 +71,13 @@ file under `<app data>/storage/` (primary plus `.json.bak`), written from Rust
 through a temporary file, flush, and rename. Legacy WebView values copy into the
 file store once on first launch. The schema and backup rules below still apply;
 the WebView is no longer the source of truth. `npm run test:file-storage` covers
-the migration planner, and `cargo test` covers atomic writes, backup rotation,
-schema refusal, import, and clear.
+the migration planner and facade, and `cargo test` covers atomic writes, backup
+rotation, schema refusal, import, and clear. The Windows runtime workflow also
+runs `scripts/validate-storage.ps1` against the packaged exe: it checks that
+the eight default app values reach `storage/` with the schema envelope, that the
+migration marker exists, that data survives a restart with a `.json.bak` slot,
+and that the app recovers from a deliberately corrupted primary by reading the
+backup.
 
 - Before that update, `src/lib/storage.ts` wrapped WebView local storage:
   - reads try the primary key, then `${key}.bak`, then a normalized default;
