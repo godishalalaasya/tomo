@@ -416,8 +416,10 @@ measurements.
 
 The CI-built executable, installer, portable zip, notes, and checksums are
 published as the [`v0.8.0` pre-release](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0).
-`v0.4.0`–`v0.7.0` are also tagged and published as historical source
-pre-releases. Promotion to a final `v0.8.0` release follows the target gates
+`v0.4.0`–`v0.7.0` are also tagged and published as pre-releases, each with its
+CI-built Windows executable, installer, portable zip, release notes, and
+checksums. All of these assets are unsigned, and target-machine validation
+remains pending. Promotion to a final `v0.8.0` release follows the target gates
 below.
 
 **Pending target-machine gates (target-only):** window-state restart at

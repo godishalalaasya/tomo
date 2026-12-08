@@ -9,19 +9,43 @@ A private, local-first Windows study companion: an original boar-masked warrior 
 
 ---
 
+## Download
+
+The current build is **v0.8.0** (pre-release). Target-machine validation is still
+pending, so no build is claimed as fully validated. Every asset below is built by
+Windows CI, unsigned, and downloadable from the GitHub release.
+
+| Asset | Download |
+|---|---|
+| Windows installer (NSIS) | [Tomo_0.8.0_x64-setup.exe](https://github.com/godishalalaasya/tomo/releases/download/v0.8.0/Tomo_0.8.0_x64-setup.exe) |
+| Portable zip | [tomo-0.8.0-portable.zip](https://github.com/godishalalaasya/tomo/releases/download/v0.8.0/tomo-0.8.0-portable.zip) |
+| Raw executable | [tomo.exe](https://github.com/godishalalaasya/tomo/releases/download/v0.8.0/tomo.exe) |
+| SHA-256 checksums | [checksums.txt](https://github.com/godishalalaasya/tomo/releases/download/v0.8.0/checksums.txt) |
+| Release notes | [release-notes-v0.8.0.md](https://github.com/godishalalaasya/tomo/releases/download/v0.8.0/release-notes-v0.8.0.md) |
+
+Historical pre-releases also have CI-built Windows assets:
+[v0.4.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.4.0),
+[v0.5.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.5.0),
+[v0.6.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.6.0), and
+[v0.7.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.7.0). They are
+unsigned, and target-machine validation remains pending for every phase.
+
+---
+
 ## Table of contents
 
-1. [Remaining tasks](#remaining-tasks)
-2. [Features](#features)
-3. [Summon control](#summon-control)
-4. [Personality and design principles](#personality-and-design-principles)
-5. [Getting started](#getting-started)
-6. [Build and release](#build-and-release)
-7. [Continuous integration](#continuous-integration)
-8. [Performance](#performance)
-9. [Privacy](#privacy)
-10. [Roadmap and releases](#roadmap-and-releases)
-11. [Project layout](#project-layout)
+1. [Download](#download)
+2. [Remaining tasks](#remaining-tasks)
+3. [Features](#features)
+4. [Summon control](#summon-control)
+5. [Personality and design principles](#personality-and-design-principles)
+6. [Getting started](#getting-started)
+7. [Build and release](#build-and-release)
+8. [Continuous integration](#continuous-integration)
+9. [Performance](#performance)
+10. [Privacy](#privacy)
+11. [Roadmap and releases](#roadmap-and-releases)
+12. [Project layout](#project-layout)
 
 ---
 
@@ -277,7 +301,7 @@ Per-phase cost estimates are in each phase report under [`docs/`](docs/).
 
 Release notes: [v0.2.0](docs/release-notes-v0.2.0.md) · [v0.3.0](docs/release-notes-v0.3.0.md) · [v0.4.0](docs/release-notes-v0.4.0.md) · [v0.5.0](docs/release-notes-v0.5.0.md) · [v0.6.0](docs/release-notes-v0.6.0.md) · [v0.7.0](docs/release-notes-v0.7.0.md) · [v0.8.0](docs/release-notes-v0.8.0.md)
 
-Published releases: [v0.1.0-phase0](https://github.com/godishalalaasya/tomo/releases/tag/v0.1.0-phase0), [v0.2.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.2.0), and [v0.3.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.3.0) are stable. [v0.4.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.4.0), [v0.5.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.5.0), [v0.6.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.6.0), [v0.7.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.7.0), and [v0.8.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0) are pre-releases. `v0.8.0` includes the CI-built installer, portable zip, executable, and checksums.
+Published releases: [v0.1.0-phase0](https://github.com/godishalalaasya/tomo/releases/tag/v0.1.0-phase0), [v0.2.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.2.0), and [v0.3.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.3.0) are stable. [v0.4.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.4.0), [v0.5.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.5.0), [v0.6.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.6.0), [v0.7.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.7.0), and [v0.8.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0) are pre-releases. Each pre-release includes its CI-built Windows executable, NSIS installer, MSI where produced, portable zip, release notes, and SHA-256 `checksums.txt`. All of them are unsigned, and target-machine validation remains pending for every phase.
 
 ---
 
