@@ -156,10 +156,12 @@ Start-Sleep -Milliseconds 800
 $initial = Get-OuterRect $first.Handle
 "persistence initial outer=$($initial.X),$($initial.Y) $($initial.Width)x$($initial.Height)"
 
-$targetX = 60
-$targetY = 60
-$targetWidth = 900
-$targetHeight = 620
+# Stay above the 980x640 logical minimum and inside the runner's 1024x768
+# work area, otherwise restore clamps to the minimum and recenters.
+$targetX = 20
+$targetY = 20
+$targetWidth = 1000
+$targetHeight = 700
 [TomoPersist]::SetWindowPos(
     $first.Handle,
     [IntPtr]::Zero,
