@@ -3,6 +3,8 @@ param(
     [string]$IconOut = "$env:TEMP\tomo-window-icon.png"
 )
 
+# Release-candidate rerun marker: rebuild the v0.8.0 artifacts from the commit
+# that carries the final validation evidence and release notes.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName UIAutomationClient
