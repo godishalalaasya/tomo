@@ -4,6 +4,27 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Compute SHA-256 through .NET: Get-FileHash is missing on some minimal CI
+# PowerShell sessions, while the cryptography API is always present.
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $bytes = $sha.ComputeHash($stream)
+        } finally {
+            $sha.Dispose()
+        }
+    } finally {
+        $stream.Dispose()
+    }
+
+    $hex = [System.BitConverter]::ToString($bytes)
+    return $hex.Replace("-", "").ToLowerInvariant()
+}
+
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 
 if (-not $Directory) {
@@ -38,7 +59,7 @@ foreach ($line in Get-Content $checksumFile) {
     if (-not (Test-Path $path)) {
         throw "Missing release artifact: $name"
     }
-    $actual = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLower()
+    $actual = Get-Sha256Hex -Path $path
     if ($actual -ne $expected) {
         throw "Checksum mismatch for $name"
     }
