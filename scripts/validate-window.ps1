@@ -134,19 +134,30 @@ $appWindow = [bool]($exStyle -band 0x40000)
 "launch dpi=$dpi scale=$scale visible=$([TomoValidate]::IsWindowVisible($handle)) rect=$($rect.X),$($rect.Y) $($rect.Width)x$($rect.Height)"
 "style topmost=$topmost layered=$layered transparent=$transparent thickFrame=$thickFrame appWindow=$appWindow"
 
+function Wait-State($test, $label) {
+    $stateDeadline = (Get-Date).AddSeconds(8)
+    do {
+        if (& $test) { return }
+        Start-Sleep -Milliseconds 250
+    } while ((Get-Date) -lt $stateDeadline)
+    throw "Timed out waiting for $label"
+}
+
 Invoke-Button "Minimize window"
-Start-Sleep -Milliseconds 900
+Wait-State { [TomoValidate]::IsIconic($handle) } "the window to minimize"
 "minimized iconic=$([TomoValidate]::IsIconic($handle))"
 [TomoValidate]::ShowWindow($handle, 9) | Out-Null
 [TomoValidate]::SetForegroundWindow($handle) | Out-Null
-Start-Sleep -Milliseconds 700
+Wait-State {
+    -not [TomoValidate]::IsIconic($handle) -and [TomoValidate]::IsWindowVisible($handle)
+} "the window to restore from minimize"
 "restored-from-minimize iconic=$([TomoValidate]::IsIconic($handle)) visible=$([TomoValidate]::IsWindowVisible($handle))"
 
 Invoke-Button "Maximize window"
-Start-Sleep -Milliseconds 900
+Wait-State { [TomoValidate]::IsZoomed($handle) } "the window to maximize"
 "maximized zoomed=$([TomoValidate]::IsZoomed($handle))"
 Invoke-Button "Maximize window"
-Start-Sleep -Milliseconds 900
+Wait-State { -not [TomoValidate]::IsZoomed($handle) } "the window to restore from maximize"
 "restored-from-maximize zoomed=$([TomoValidate]::IsZoomed($handle))"
 
 # Extract the window's big icon to a PNG so the taskbar/icon wiring can be
