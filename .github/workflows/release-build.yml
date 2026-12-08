@@ -11,17 +11,53 @@ on:
         description: Release to upload to; defaults to the ref
         required: false
         type: string
+  push:
+    tags:
+      # Push a tag such as release-build-v0.7.0 on the current default branch
+      # to build that source tag and upload the assets to the v0.7.0 release.
+      - "release-build-v*"
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-build-${{ inputs.ref }}
+  group: release-build-${{ github.event_name == 'push' && github.ref_name || inputs.ref }}
   cancel-in-progress: false
 
 jobs:
+  resolve:
+    name: Resolve the source and release tags
+    runs-on: windows-latest
+    outputs:
+      source_ref: ${{ steps.resolve.outputs.source_ref }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+    steps:
+      - name: Resolve the refs
+        id: resolve
+        shell: pwsh
+        env:
+          DISPATCH_REF: ${{ inputs.ref }}
+          DISPATCH_RELEASE: ${{ inputs.release_tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUSHED_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:EVENT_NAME -eq "push") {
+            $source = $env:PUSHED_TAG -replace "^release-build-", ""
+            $release = $source
+          } else {
+            $source = $env:DISPATCH_REF
+            $release = if ($env:DISPATCH_RELEASE) { $env:DISPATCH_RELEASE } else { $source }
+          }
+          if (-not $source) { throw "No source ref was provided" }
+          if (-not $release) { throw "No release tag was provided" }
+          "source_ref=$source" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_tag=$release" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building $source and uploading to $release"
+
   build:
-    name: Build and upload ${{ inputs.ref }}
+    name: Build and upload
+    needs: resolve
     runs-on: windows-latest
     timeout-minutes: 90
 
@@ -29,7 +65,7 @@ jobs:
       - name: Check out the requested source
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.resolve.outputs.source_ref }}
           fetch-depth: 0
 
       - name: Set up Node.js
@@ -119,7 +155,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag || inputs.ref }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
         run: |
           $ErrorActionPreference = "Stop"
           $files = Get-ChildItem "${{ steps.package.outputs.release_dir }}" -File |
