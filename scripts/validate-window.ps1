@@ -88,16 +88,34 @@ function Get-Rect {
 }
 
 function Find-Button($name) {
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
-    $condition = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::NameProperty,
-        $name
-    )
-    return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+    try {
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+        if (-not $root) { return $null }
+        $condition = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::NameProperty,
+            $name
+        )
+        return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+    } catch {
+        return $null
+    }
+}
+
+function Wait-Button($name) {
+    # A cold WebView2 start can show the native window before the frontend
+    # renders its titlebar. Poll instead of assuming the controls are ready.
+    $buttonDeadline = (Get-Date).AddSeconds(20)
+    do {
+        $button = Find-Button $name
+        if ($button) { return $button }
+        Start-Sleep -Milliseconds 300
+    } while (-not $process.HasExited -and (Get-Date) -lt $buttonDeadline)
+    if ($process.HasExited) { throw "App exited while waiting for: $name" }
+    return $null
 }
 
 function Invoke-Button($name) {
-    $button = Find-Button $name
+    $button = Wait-Button $name
     if (-not $button) { throw "Button not found: $name" }
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
