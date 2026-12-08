@@ -3,6 +3,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
@@ -131,6 +133,33 @@ function Get-ClientSize($handle) {
     }
 }
 
+function Invoke-Button($name) {
+    $deadline = (Get-Date).AddSeconds(20)
+    do {
+        try {
+            $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+            if ($root) {
+                $condition = New-Object System.Windows.Automation.PropertyCondition(
+                    [System.Windows.Automation.AutomationElement]::NameProperty,
+                    $name
+                )
+                $button = $root.FindFirst(
+                    [System.Windows.Automation.TreeScope]::Descendants,
+                    $condition
+                )
+                if ($button) {
+                    $button.GetCurrentPattern(
+                        [System.Windows.Automation.InvokePattern]::Pattern
+                    ).Invoke()
+                    return
+                }
+            }
+        } catch {}
+        Start-Sleep -Milliseconds 250
+    } while ((Get-Date) -lt $deadline)
+    throw "Button not found: $name"
+}
+
 function Read-SavedState {
     $deadline = (Get-Date).AddSeconds(10)
     do {
@@ -201,13 +230,14 @@ if ([math]::Abs($saved.width - $restoredClient.Width) -gt 8 -or [math]::Abs($sav
 }
 "persistence position-and-size=PASS"
 
-# 2. Maximize, wait for the save, then relaunch and confirm the maximized state.
-[TomoPersist]::ShowWindow($second.Handle, 3) | Out-Null
+# 2. Maximize through the titlebar so Tauri records the state, wait for the
+# save, then relaunch and confirm the maximized state.
+$handle = $second.Handle
+Invoke-Button "Maximize window"
 Wait-For { [TomoPersist]::IsZoomed($second.Handle) } "window to maximize" 8
-Start-Sleep -Seconds 2
+Wait-For { (Read-SavedState).maximized } "the maximized state to save" 8
 $maxSaved = Read-SavedState
 "persistence maximized-saved maximized=$($maxSaved.maximized)"
-if (-not $maxSaved.maximized) { throw "Maximized state was not saved" }
 
 Stop-Process -Id $second.Process.Id -Force
 Start-Sleep -Milliseconds 800
