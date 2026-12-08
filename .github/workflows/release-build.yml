@@ -1,0 +1,130 @@
+name: Build release assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git tag or commit to build (for example v0.7.0)
+        required: true
+        type: string
+      release_tag:
+        description: Release to upload to; defaults to the ref
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-build-${{ inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and upload ${{ inputs.ref }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out the requested source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the executable and bundles
+        run: npm run tauri build
+
+      - name: Package the release assets
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $version = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
+          $releaseDir = Join-Path "dist/release" "v$version"
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+
+          $exe = Join-Path "src-tauri/target/release" "tomo.exe"
+          if (-not (Test-Path $exe)) { throw "Missing release executable: $exe" }
+          Copy-Item $exe (Join-Path $releaseDir "tomo.exe") -Force
+
+          $bundle = Join-Path "src-tauri/target/release" "bundle"
+          if (Test-Path $bundle) {
+            Get-ChildItem $bundle -Recurse -File -Include *.exe,*.msi |
+              ForEach-Object { Copy-Item $_.FullName -Destination $releaseDir -Force }
+          }
+
+          $notes = Join-Path "docs" "release-notes-v$version.md"
+          if (Test-Path $notes) {
+            Copy-Item $notes (Join-Path $releaseDir "release-notes-v$version.md") -Force
+          }
+
+          $portableStage = Join-Path $releaseDir "portable"
+          New-Item -ItemType Directory -Force -Path $portableStage | Out-Null
+          Copy-Item $exe (Join-Path $portableStage "tomo.exe") -Force
+          if (Test-Path $notes) {
+            Copy-Item $notes (Join-Path $portableStage "release-notes-v$version.md") -Force
+          }
+          $portableZip = Join-Path $releaseDir "tomo-$version-portable.zip"
+          Compress-Archive -Path (Join-Path $portableStage "*") -DestinationPath $portableZip -Force
+          Remove-Item $portableStage -Recurse -Force
+
+          # Compute SHA-256 through .NET so the workflow does not depend on
+          # Get-FileHash being present in a minimal PowerShell session.
+          $checksumFile = Join-Path $releaseDir "checksums.txt"
+          $lines = Get-ChildItem $releaseDir -File |
+            Where-Object { $_.Name -ne "checksums.txt" } |
+            Sort-Object Name |
+            ForEach-Object {
+              $stream = [System.IO.File]::OpenRead($_.FullName)
+              try {
+                $sha = [System.Security.Cryptography.SHA256]::Create()
+                try {
+                  $bytes = $sha.ComputeHash($stream)
+                } finally {
+                  $sha.Dispose()
+                }
+              } finally {
+                $stream.Dispose()
+              }
+              $hex = [System.BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+              "$hex  $($_.Name)"
+            }
+          $lines | Set-Content $checksumFile -Encoding ascii
+
+          Get-ChildItem $releaseDir -File | Sort-Object Name |
+            Format-Table Name, Length -AutoSize
+
+          "release_dir=$releaseDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Upload assets to the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || inputs.ref }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $files = Get-ChildItem "${{ steps.package.outputs.release_dir }}" -File |
+            Where-Object { $_.Name -ne "checksums.txt" } |
+            Select-Object -ExpandProperty FullName
+          if (-not $files) { throw "No release assets were packaged" }
+          gh release upload $env:RELEASE_TAG @files --clobber
+          gh release upload $env:RELEASE_TAG "${{ steps.package.outputs.release_dir }}/checksums.txt" --clobber
