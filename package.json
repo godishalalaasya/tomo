@@ -13,7 +13,8 @@
     "test:pomodoro": "node scripts/test-pomodoro.mjs",
     "test:voice": "node scripts/test-voice.mjs",
     "test:hardening": "node scripts/test-hardening.mjs",
-    "check": "npm run test:stunts && npm run test:path && npm run test:schedule && npm run test:pomodoro && npm run test:voice && npm run test:hardening && npm run build",
+    "test:backup": "node scripts/test-data-backup.mjs",
+    "check": "npm run test:stunts && npm run test:path && npm run test:schedule && npm run test:pomodoro && npm run test:voice && npm run test:hardening && npm run test:backup && npm run build",
     "package:release": "powershell -ExecutionPolicy Bypass -File scripts/package-release.ps1",
     "verify:release": "powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1",
     "tauri": "tauri"

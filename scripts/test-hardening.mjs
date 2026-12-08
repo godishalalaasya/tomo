@@ -43,9 +43,12 @@ const settingsModel = loadTs("src/lib/settings.ts");
 
 const {
   APP_STORAGE_PREFIX,
+  STORAGE_SCHEMA_VERSION,
   backupKey,
   clearAppStorage,
   countAppStorageKeys,
+  decodeStoredValue,
+  readStoredEntry,
   readStoredValue,
   removeStoredValue,
   writeStoredValue,
@@ -136,6 +139,87 @@ check("storage reads a valid primary value", () => {
   assert.deepEqual(readStoredValue(store, "tomo.tasks.v2", []), [1, 2]);
 });
 
+check("storage writes the current schema envelope", () => {
+  const store = new FakeStorage();
+  assert.equal(writeStoredValue(store, "tomo.tasks.v2", [1]), true);
+  const raw = JSON.parse(store.getItem("tomo.tasks.v2"));
+  assert.equal(raw.tomoSchema, STORAGE_SCHEMA_VERSION);
+  assert.deepEqual(raw.value, [1]);
+});
+
+check("storage reads a schema-wrapped value", () => {
+  const store = new FakeStorage({
+    "tomo.tasks.v2": JSON.stringify({
+      tomoSchema: STORAGE_SCHEMA_VERSION,
+      value: [5, 6],
+    }),
+  });
+  assert.deepEqual(readStoredValue(store, "tomo.tasks.v2", []), [5, 6]);
+});
+
+check("storage migrates legacy unwrapped values through version zero", () => {
+  const store = new FakeStorage({
+    "tomo.tasks.v2": JSON.stringify([{ title: "legacy" }]),
+  });
+  const seen = [];
+  const value = readStoredValue(
+    store,
+    "tomo.tasks.v2",
+    [],
+    (raw) => raw,
+    (raw, fromVersion, key) => {
+      seen.push([fromVersion, key]);
+      return { ...raw[0], migrated: true };
+    },
+  );
+  assert.deepEqual(seen, [[0, "tomo.tasks.v2"]]);
+  assert.deepEqual(value, { title: "legacy", migrated: true });
+});
+
+check("storage refuses a newer schema and falls back to the backup", () => {
+  const store = new FakeStorage({
+    "tomo.tasks.v2": JSON.stringify({
+      tomoSchema: STORAGE_SCHEMA_VERSION + 1,
+      value: ["future"],
+    }),
+    [backupKey("tomo.tasks.v2")]: JSON.stringify(["safe"]),
+  });
+  assert.deepEqual(readStoredValue(store, "tomo.tasks.v2", []), ["safe"]);
+});
+
+check("storage will not overwrite a newer schema primary", () => {
+  const raw = JSON.stringify({
+    tomoSchema: STORAGE_SCHEMA_VERSION + 1,
+    value: ["future"],
+  });
+  const store = new FakeStorage({ "tomo.tasks.v2": raw });
+  assert.equal(writeStoredValue(store, "tomo.tasks.v2", ["mine"]), false);
+  assert.equal(store.getItem("tomo.tasks.v2"), raw);
+});
+
+check("storage reads an entry without inventing a fallback", () => {
+  const store = new FakeStorage();
+  assert.equal(readStoredEntry(store, "tomo.tasks.v2"), null);
+  writeStoredValue(store, "tomo.tasks.v2", [7]);
+  assert.deepEqual(readStoredEntry(store, "tomo.tasks.v2"), {
+    value: [7],
+    schema: STORAGE_SCHEMA_VERSION,
+  });
+});
+
+check("decode rejects a newer schema but accepts legacy raw json", () => {
+  assert.deepEqual(decodeStoredValue("[1]", "tomo.tasks.v2"), [1]);
+  assert.throws(() =>
+    decodeStoredValue(
+      JSON.stringify({
+        tomoSchema: STORAGE_SCHEMA_VERSION + 1,
+        value: [1],
+      }),
+      "tomo.tasks.v2",
+    ),
+  );
+});
+
 check("storage recovers from a corrupt primary via the backup", () => {
   const store = new FakeStorage({
     "tomo.tasks.v2": "{not json",
@@ -171,10 +255,9 @@ check("storage keeps the previous good value as a backup", () => {
     store.getItem(backupKey("tomo.path.v1")),
     JSON.stringify({ subjects: ["old"] }),
   );
-  assert.equal(
-    store.getItem("tomo.path.v1"),
-    JSON.stringify({ subjects: ["new"] }),
-  );
+  const primary = JSON.parse(store.getItem("tomo.path.v1"));
+  assert.equal(primary.tomoSchema, STORAGE_SCHEMA_VERSION);
+  assert.deepEqual(primary.value, { subjects: ["new"] });
 });
 
 check("storage never replaces a good backup with corrupt primary data", () => {

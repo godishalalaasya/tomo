@@ -39,6 +39,13 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   signal, or AI action changes it silently.
 - Every path edit (create, rename, reorder, split, delete) is reversible with
   undo, including accepted AI suggestions.
+- All local data can be exported to one JSON file and imported back. Import
+  validates the whole file, rejects unknown keys and newer schemas, rolls back
+  on write failure, and reloads the app.
+- Every stored app value carries a schema version and migrates forward on read; an
+  older build never overwrites a value written by a newer schema.
+- A summon-hotkey conflict falls back to the default with a visible notice, not
+  a silent failure.
 - Daily plans, challenges, rank-ups, summaries, and session topic links read
   from the current path rather than a stale copy.
 - Sessions start only by user action. Auto-start of the next Pomodoro phase is
@@ -255,6 +262,10 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   executable, NSIS installer, portable zip, release notes, and `checksums.txt`.
   The tag and assets are promoted to a final release only after the target
   gates pass.
+- Post-`v0.8.0` data-safety hardening on `main` (unreleased): schema envelopes
+  with legacy migration, one-file JSON export/import with full-file validation
+  and rollback, and a visible hotkey-fallback notice. 30/30 backup checks and
+  20/20 hardening checks pass; production build passes.
 - **Pending target-machine gates:** window-state restart at 150% DPI and across
   multi-monitor changes, autostart sign-out/sign-in check, hidden-launch flash
   check on the target hardware, interactive installer/SmartScreen check,

@@ -1,10 +1,11 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Settings, VisibilityMode } from "../types";
 import type { PomodoroConfig } from "../pomodoro/model";
 import type { ScheduleEntry } from "../schedule/model";
 import type { ActivitySnapshot } from "../lib/desktop";
 import type { VoiceConfig } from "../voice/model";
 import type { VoiceOption } from "../voice/providers";
+import { APP_VERSION } from "../lib/appInfo";
 import { formatMinutes } from "../lib/format";
 import {
   formatHotkey,
@@ -56,6 +57,9 @@ export function SettingsView({
   voiceHistoryCount,
   onChange,
   onClearData,
+  onExportData,
+  onImportData,
+  hotkeyNotice,
   onHotkeyChange,
   onPreviewStunt,
   onQuit,
@@ -79,6 +83,9 @@ export function SettingsView({
   voiceHistoryCount: number;
   onChange: (patch: Partial<Settings>) => void;
   onClearData: () => void;
+  onExportData: () => void;
+  onImportData: (file: File) => void;
+  hotkeyNotice: string | null;
   onHotkeyChange: (hotkey: string) => Promise<string | null>;
   onPreviewStunt: (stunt: StuntId) => void;
   onQuit: () => void;
@@ -94,6 +101,7 @@ export function SettingsView({
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
   const [hotkeyError, setHotkeyError] = useState<string | null>(null);
+  const importInput = useRef<HTMLInputElement | null>(null);
   const frequencyLabel =
     STUNT_FREQUENCY_OPTIONS.find(
       (option) => option.id === settings.stuntFrequency,
@@ -215,9 +223,9 @@ export function SettingsView({
               Hold Ctrl, Alt, Shift, or Win and press a key. Esc cancels.
             </p>
           ) : null}
-          {hotkeyError ? (
+          {hotkeyError || hotkeyNotice ? (
             <p className="setting-error" role="alert">
-              {hotkeyError}
+              {hotkeyError ?? hotkeyNotice}
             </p>
           ) : null}
 
@@ -534,6 +542,42 @@ export function SettingsView({
             stored in this app's local WebView storage. No account, no cloud
             sync, no activity tracking.
           </p>
+          <div className="data-actions">
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={onExportData}
+            >
+              <Icon name="download" size={16} />
+              Export data
+            </button>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => importInput.current?.click()}
+            >
+              <Icon name="upload" size={16} />
+              Import data
+            </button>
+            <input
+              ref={importInput}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                // Reset so choosing the same file again still fires onChange.
+                event.target.value = "";
+                if (file) onImportData(file);
+              }}
+            />
+          </div>
+          <p className="settings-hint">
+            Export writes one JSON file with tasks, sessions, the study path,
+            ranks, schedules, Pomodoro presets, voice preferences, and saved
+            transcripts (only if you opted in). Import validates the whole file
+            before replacing matching records, then reloads Tomo.
+          </p>
           <button type="button" className="button button--danger" onClick={onClearData}>
             <Icon name="trash" size={16} />
             Clear local data
@@ -546,7 +590,7 @@ export function SettingsView({
           </span>
           <div>
             <span className="eyebrow">ABOUT</span>
-            <h2>Tomo v0.8.0</h2>
+            <h2>Tomo v{APP_VERSION}</h2>
             <p>
               A native Windows study companion built with Tauri, React, and Rust.
               Phase 6 adds window-position memory, opt-in Windows autostart and

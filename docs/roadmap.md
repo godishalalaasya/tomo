@@ -430,6 +430,27 @@ target RAM/CPU, and the final target-build artifact hashes. See the
 [Phase 6 report](./phase-6-report.md); no target performance numbers or
 target-build hashes are claimed until they run.
 
+### Post-Phase 6 data-safety hardening (on `main`, unreleased)
+
+- Every app value in WebView storage now uses a schema envelope (`tomoSchema: 1`). Legacy
+  unwrapped values migrate on read, so upgrading never drops existing data.
+  This build refuses to overwrite a value written by a newer schema.
+- Settings can export all local data to one JSON file and import it back. Import
+  validates every entry before writing, rejects unknown keys and newer schemas,
+  snapshots the affected primary/backup slots, restores them if any write
+  fails, and reloads Tomo after a successful import.
+- A summon-hotkey conflict now falls back to the default and leaves a
+  persistent notice in Settings instead of a transient error.
+- Data-backup model suite: 30/30 checks (`npm run test:backup`), alongside
+  20/20 hardening checks (`npm run test:hardening`) and the existing Phase 2–5
+  suites. TypeScript production build passes.
+- No background work, polling, or network calls were added. Export and import
+  are user-initiated and touch only the local WebView storage; downloaded
+  backups are plain local files.
+- This work is on `main` but not in the published `v0.8.0` assets; it will ship
+  with the next tag. Interactive download/file-picker behavior still needs the
+  target-machine walkthrough.
+
 ## RAM / CPU impact on the target machine (i3-1005G1, 8 GB)
 
 Phase 0 baseline: ~121 MB private working set and ~6.97% of all cores while

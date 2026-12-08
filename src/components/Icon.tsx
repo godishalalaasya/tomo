@@ -34,7 +34,9 @@ export type IconName =
   | "mic"
   | "mic-off"
   | "volume"
-  | "volume-x";
+  | "volume-x"
+  | "download"
+  | "upload";
 
 const icons: Record<IconName, ReactNode> = {
   sun: (
@@ -195,6 +197,20 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <path d="M11 5L6 9H3v6h3l5 4V5z" />
       <path d="M22 9l-6 6M16 9l6 6" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 3v12" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M5 21h14" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 21V9" />
+      <path d="M7 14l5-5 5 5" />
+      <path d="M5 3h14" />
     </>
   ),
 };

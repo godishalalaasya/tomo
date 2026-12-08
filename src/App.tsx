@@ -32,7 +32,19 @@ import {
   localDateKey,
   makeId,
 } from "./lib/format";
+import {
+  applyBackup,
+  backupFileName,
+  createBackup,
+  describeBackup,
+  parseBackup,
+  serializeBackup,
+  summarizeBackupFile,
+} from "./lib/dataBackup";
+import { APP_VERSION } from "./lib/appInfo";
+import { downloadTextFile } from "./lib/download";
 import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
+import { normalizeSessions, normalizeTasks } from "./lib/records";
 import { defaultSettings, normalizeSettings } from "./lib/settings";
 import { playBreakChime } from "./lib/sound";
 import { clearAppStorage, removeStoredValue } from "./lib/storage";
@@ -108,6 +120,35 @@ type ScheduleNotice = {
   quiet: boolean;
 };
 
+const IMPORT_NOTICE_KEY = "tomo.import-notice";
+const IMPORT_NOTICE_MAX_AGE_MS = 60_000;
+
+/**
+ * Read once per page load. A successful import leaves a short-lived notice in
+ * local storage; it tells this run to keep the current window visible and skip
+ * launch-mode hiding, because the user is already in Settings.
+ */
+const IMPORT_RELOAD_NOTICE = (() => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(IMPORT_NOTICE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return null;
+    const notice = parsed as Record<string, unknown>;
+    if (
+      typeof notice.text !== "string" ||
+      typeof notice.at !== "number" ||
+      Date.now() - notice.at > IMPORT_NOTICE_MAX_AGE_MS
+    ) {
+      return null;
+    }
+    return notice.text;
+  } catch {
+    return null;
+  }
+})();
+
 /**
  * Phase 4 replaces the old single focus length with presets. If a user had
  * already chosen a non-classic length, carry it into one editable preset
@@ -156,10 +197,15 @@ function App() {
     defaultSettings,
     normalizeSettings,
   );
-  const [tasks, setTasks] = usePersistentState<Task[]>("tomo.tasks.v2", defaultTasks);
+  const [tasks, setTasks] = usePersistentState<Task[]>(
+    "tomo.tasks.v2",
+    defaultTasks,
+    normalizeTasks,
+  );
   const [sessions, setSessions] = usePersistentState<StudySession[]>(
     "tomo.sessions.v2",
     [],
+    normalizeSessions,
   );
   const [studyPath, setStudyPath] = usePersistentState<StudyPath>(
     "tomo.path.v1",
@@ -205,8 +251,11 @@ function App() {
   );
   const [breakBubble, setBreakBubble] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [hotkeyNotice, setHotkeyNotice] = useState<string | null>(null);
   const [systemReducedMotion, setSystemReducedMotion] = useState(false);
-  const [windowVisible, setWindowVisible] = useState(() => !inTauri());
+  const [windowVisible, setWindowVisible] = useState(
+    () => !inTauri() || Boolean(IMPORT_RELOAD_NOTICE),
+  );
   const [compact, setCompact] = useState(false);
   const [entrance, setEntrance] = useState(false);
 
@@ -323,13 +372,21 @@ function App() {
           console.error(error);
         }
 
-        await applyLaunchVisibility(initial.visibilityMode, startHidden);
+        if (IMPORT_RELOAD_NOTICE) {
+          // The user is already looking at Settings after importing. Persist
+          // the imported launch mode without hiding the window under them.
+          await setVisibilityMode(initial.visibilityMode);
+        } else {
+          await applyLaunchVisibility(initial.visibilityMode, startHidden);
+        }
         if (!active) return;
 
         try {
           await setSummonHotkey(initial.summonHotkey);
         } catch (error) {
-          setToast(errorMessage(error));
+          console.error(error);
+          const requested = formatHotkey(initial.summonHotkey);
+          const fallback = formatHotkey(DEFAULT_SUMMON_HOTKEY);
           if (initial.summonHotkey !== DEFAULT_SUMMON_HOTKEY) {
             try {
               await setSummonHotkey(DEFAULT_SUMMON_HOTKEY);
@@ -337,9 +394,19 @@ function App() {
                 ...current,
                 summonHotkey: DEFAULT_SUMMON_HOTKEY,
               }));
+              const message = `${requested} is already used by another app. Tomo fell back to ${fallback}. Choose a different hotkey here.`;
+              setHotkeyNotice(message);
+              setToast(message);
             } catch {
               // Keep the app running even if Windows refuses every shortcut.
+              const message = `${requested} is unavailable, and the default ${fallback} could not be registered. Choose another summon hotkey.`;
+              setHotkeyNotice(message);
+              setToast(message);
             }
+          } else {
+            const message = `${requested} is unavailable. Another app may already use it. Choose a different summon hotkey.`;
+            setHotkeyNotice(message);
+            setToast(message);
           }
         }
       } catch (error) {
@@ -640,6 +707,18 @@ function App() {
     const id = window.setTimeout(() => setToast(null), 4200);
     return () => window.clearTimeout(id);
   }, [toast]);
+
+  // A successful import reloads the WebView. Surface the result on the new run
+  // without writing any state before the imported values are read.
+  useEffect(() => {
+    if (!IMPORT_RELOAD_NOTICE) return;
+    try {
+      window.localStorage.removeItem(IMPORT_NOTICE_KEY);
+    } catch {
+      // The import itself already succeeded even if the notice cannot clear.
+    }
+    setToast(IMPORT_RELOAD_NOTICE);
+  }, []);
 
   useEffect(() => {
     if (view !== "path" || undoStack.length === 0) return;
@@ -1200,11 +1279,88 @@ function App() {
     try {
       await setSummonHotkey(hotkey);
       updateSettings({ summonHotkey: hotkey });
+      setHotkeyNotice(null);
       setToast(`Summon hotkey set to ${formatHotkey(hotkey)}.`);
       return null;
     } catch (error) {
       return errorMessage(error);
     }
+  }
+
+  function exportData() {
+    try {
+      const backup = createBackup(window.localStorage, {
+        appVersion: APP_VERSION,
+      });
+      if (Object.keys(backup.values).length === 0) {
+        setToast("No local data to export yet. Add a task or start a session first.");
+        return;
+      }
+      downloadTextFile(backupFileName(), serializeBackup(backup));
+      setToast(
+        `Backup exported · ${describeBackup(summarizeBackupFile(backup))}.`,
+      );
+    } catch (error) {
+      setToast(`Export failed · ${errorMessage(error)}`);
+    }
+  }
+
+  async function importData(file: File) {
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setToast("Import failed · Tomo could not read that file.");
+      return;
+    }
+
+    const parsed = parseBackup(text);
+    if (!parsed.ok) {
+      setToast(`Import failed · ${parsed.error}`);
+      return;
+    }
+
+    const exportedAt = Date.parse(parsed.file.exportedAt);
+    const when = Number.isNaN(exportedAt)
+      ? "an unknown date"
+      : new Date(exportedAt).toLocaleString();
+    const confirmed = window.confirm(
+      `Import ${parsed.summary.keys} Tomo records from ${when}?\n\n${describeBackup(parsed.summary)}\n\nThis replaces matching local records. Export a backup first if you need the current data.`,
+    );
+    if (!confirmed) {
+      setToast("Import canceled. Nothing changed.");
+      return;
+    }
+
+    const result = applyBackup(window.localStorage, parsed.values);
+    if (!result.ok) {
+      const failed = result.failedKey
+        ? result.failedKey.replace(/^tomo\./, "").replace(/\.v\d+$/, "")
+        : "local data";
+      setToast(
+        result.rolledBack
+          ? `Import failed while saving ${failed}. Previous data was restored.`
+          : `Import failed while saving ${failed}. Check Tomo's storage and try again.`,
+      );
+      return;
+    }
+
+    // Reload immediately so no old in-memory state can write over the imported
+    // values. The short-lived notice is handed across the reload in local
+    // storage, which survives a WebView reload more reliably than session
+    // storage. It expires so a stale notice never hides a later normal launch.
+    try {
+      window.localStorage.setItem(
+        IMPORT_NOTICE_KEY,
+        JSON.stringify({
+          text: `Imported ${result.written} records. Tomo is using the imported data now.`,
+          at: Date.now(),
+        }),
+      );
+    } catch {
+      // The import still succeeded if the notice cannot be saved.
+    }
+    window.location.reload();
   }
 
   async function wakeFromCompact() {
@@ -1284,6 +1440,7 @@ function App() {
     setVoice({ ...DEFAULT_VOICE_CONFIG });
     setVoiceHistory([]);
     setVoiceConsentOpen(false);
+    setHotkeyNotice(null);
     voiceInput.abort();
     getTtsProvider("windows").cancel();
     setPendingSession(null);
@@ -1503,6 +1660,9 @@ function App() {
                   voiceHistoryCount={voiceHistory.length}
                   onChange={updateSettings}
                   onClearData={() => void clearData()}
+                  onExportData={exportData}
+                  onImportData={(file) => void importData(file)}
+                  hotkeyNotice={hotkeyNotice}
                   onHotkeyChange={updateHotkey}
                   onPreviewStunt={director.preview}
                   onQuit={() => void quit()}

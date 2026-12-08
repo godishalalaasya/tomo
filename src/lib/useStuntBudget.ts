@@ -1,29 +1,11 @@
 import { useCallback, useEffect } from "react";
 import { localDateKey } from "./format";
+import {
+  initialStuntBudgetState,
+  normalizeStuntBudget,
+  type StuntBudgetState,
+} from "./stuntBudget";
 import { usePersistentState } from "./usePersistentState";
-
-type StuntBudgetState = {
-  date: string;
-  spent: number;
-};
-
-function initialState(): StuntBudgetState {
-  return { date: localDateKey(new Date()), spent: 0 };
-}
-
-function normalizeBudget(value: unknown): StuntBudgetState {
-  const raw =
-    value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-  const date =
-    typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)
-      ? raw.date
-      : initialState().date;
-  const spent =
-    typeof raw.spent === "number" && Number.isFinite(raw.spent)
-      ? Math.max(0, Math.min(99, Math.round(raw.spent)))
-      : 0;
-  return { date, spent };
-}
 
 /**
  * Tracks proactive (long-idle) stunts per local day. Direct reactions to a
@@ -32,8 +14,8 @@ function normalizeBudget(value: unknown): StuntBudgetState {
 export function useStuntBudget() {
   const [state, setState] = usePersistentState<StuntBudgetState>(
     "tomo.stunt-budget.v1",
-    initialState(),
-    normalizeBudget,
+    initialStuntBudgetState(),
+    normalizeStuntBudget,
   );
   const today = localDateKey(new Date());
 
@@ -53,7 +35,7 @@ export function useStuntBudget() {
   }, [setState]);
 
   const reset = useCallback(() => {
-    setState({ date: localDateKey(new Date()), spent: 0 });
+    setState(initialStuntBudgetState());
   }, [setState]);
 
   return {
