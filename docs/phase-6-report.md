@@ -2,10 +2,10 @@
 
 **Status:** Phase 6 is **implemented** in `v0.8.0`. The hardening model tests,
 existing Phase 2–5 suites, TypeScript build, and production Vite build pass. The
-Windows `cargo check`, target build, installer/portable artifact generation,
-checksum verification, target walkthrough, and RAM/CPU measurement still need to
-run on the target i3-1005G1 / 8 GB machine. No Phase 6 performance numbers or
-artifact hashes are claimed yet.
+Windows `cargo check`, release build, installer/portable artifact generation, and
+checksum verification pass in GitHub Actions CI. The target walkthrough and
+RAM/CPU measurement still need to run on the target i3-1005G1 / 8 GB machine. No
+Phase 6 performance numbers or target-build artifact hashes are claimed yet.
 
 ## What shipped
 
@@ -144,9 +144,27 @@ artifact hashes are claimed yet.
 - `tsc && vite build` — production TypeScript and Vite build.
 
 The Rust changes add `serde_json`, the `Win32_System_Registry` feature, window
-state persistence, launch preferences, and the autostart commands. A Windows
-`cargo check` and target build are part of the pending checklist below; they were
-not run in this Linux workspace.
+state persistence, launch preferences, and the autostart commands. The Windows
+`cargo check`, release build, packaging, and checksum verification now pass in
+CI; the target-machine runtime checklist remains below.
+
+### Windows CI validation
+
+The [Windows release validation run
+47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970)
+passed on `windows-latest` on 2026-12-08 for commit `25c1bd6`:
+
+- `npm ci`, `npm run check` (all six model suites plus the TypeScript/Vite
+  production build), and `cargo check` passed.
+- `npm run package:release` produced `tomo.exe` (5,097,984 bytes),
+  `Tomo_0.8.0_x64-setup.exe` (1,713,139 bytes), and
+  `tomo-0.8.0-portable.zip` (2,140,728 bytes).
+- `npm run verify:release` re-hashed and verified all four artifacts, including
+  the release notes.
+- The 6,015,733-byte artifact bundle is attached to the run for 14 days.
+
+CI hashes are per-build and are not recorded as final release hashes. The
+target-machine checklist below still governs runtime behavior and performance.
 
 ## Pending target-machine checklist
 
@@ -178,9 +196,10 @@ Run these on the target Windows machine before marking Phase 6 complete:
    violations in DevTools. Confirm `npm run tauri dev` still hot-reloads with the
    development policy. Check the network panel: there must be no remote request
    during normal local use.
-9. Run `npm run verify:release` and record the checksums. Install the NSIS
-   package, launch it, uninstall it, and run the portable zip on a clean profile.
-   Record the SmartScreen behavior for the unsigned build.
+9. Run `npm run verify:release` on the target build and record its checksums
+   (CI already verified the CI build). Install the NSIS package, launch it,
+   uninstall it, and run the portable zip on a clean profile. Record the
+   SmartScreen behavior for the unsigned build.
 10. Measure visible idle, hidden idle, startup with autostart, and a move/resize
     burst for the release process tree including WebView2 children. Compare with
     the ≤200 MB private working set and ≤2% visible / ≤0.5% hidden CPU gates.
@@ -217,11 +236,13 @@ These remain expectations, not measurements, until the target checklist runs.
 
 ## Known limitations
 
-- Windows target validation for Phases 2–5 is still pending.
-- Phase 6 native code has not been compiled in this environment; `cargo check`
-  and the target build may surface Windows-only API or lint issues.
-- Installer and portable artifacts have not been generated, so no checksums are
-  recorded yet.
+- Windows target-machine validation for Phases 2–5 is still pending.
+- The native code compiles and packages on `windows-latest` in CI, but runtime
+  behavior, install/uninstall, and performance on the target i3/8 GB machine are
+  not yet measured.
+- CI generated the raw executable, NSIS installer, and portable zip and verified
+  all checksums. Those hashes belong to the CI build; final release hashes await
+  the target build.
 - Autostart is Windows-only and is reported as unavailable in non-Windows
   development builds.
 - Start hidden applies to the next launch, not the current window.

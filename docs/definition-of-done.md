@@ -228,7 +228,7 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Local model options, if ever shipped, are clearly labelled as heavy for 8 GB
   and are never enabled by default.
 
-### Phase 6 — Hardening and release (implemented in `v0.8.0`; target validation pending)
+### Phase 6 — Hardening and release (implemented in `v0.8.0`; Windows CI passes, target validation pending)
 
 - Tray menu, window position/size memory, optional autostart, and optional
   start-hidden launch.
@@ -240,10 +240,13 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   target-machine review and performance measurement remain pending.
 - Hardening model suite: 13/13 checks (`npm run test:hardening`); existing
   Phase 2–5 suites and the production build pass.
-- **Pending target-machine gates:** Windows `cargo check` and release build,
-  installer/portable generation and checksum verification, window-state
-  restart/multi-monitor/150% DPI walkthrough, autostart sign-out/sign-in check,
-  hidden-launch flash check, clear-data verification, CSP DevTools check,
-  keyboard/accessibility review, and measured RAM/CPU. See the
-  [Phase 6 report](./phase-6-report.md); no performance numbers or artifact
-  hashes are claimed until they run.
+- Windows CI passes (`2026-12-08`): model tests, frontend build, `cargo check`,
+  release build, NSIS installer/portable zip generation, and checksum
+  verification of all four artifacts.
+- **Pending target-machine gates:** window-state restart/multi-monitor/150% DPI
+  walkthrough, autostart sign-out/sign-in check,
+  hidden-launch flash check, installer install/uninstall and SmartScreen check,
+  clear-data verification, CSP DevTools check, keyboard/accessibility review,
+  and measured RAM/CPU. See the [Phase 6 report](./phase-6-report.md); no
+  performance numbers or target-build artifact hashes are claimed until they
+  run.

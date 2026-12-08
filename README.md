@@ -4,7 +4,8 @@ Tomo is a private, local-first Windows study companion: an original boar-masked
 warrior who hypes up deliberate practice without guilt, streaks, surveillance,
 or nagging.
 
-**Status: Phase 6 implemented (`v0.8.0`); Windows target validation pending.**
+**Status: Phase 6 implemented (`v0.8.0`); Windows CI passes; target-machine
+validation pending.**
 Tomo is a resizable desktop app with local tasks, custom Pomodoro sessions, a
 study log, an editable study path, ranks and unlockable looks, scheduled
 appearances, opt-in activity awareness, push-to-talk voice, progress, settings,
@@ -124,9 +125,10 @@ content security policy, and installer/portable packaging with checksums.
   checks in the [Phase 4 report](docs/phase-4-report.md), the microphone,
   WebView2 speech, TTS, and transcript checks in the
   [Phase 5 report](docs/phase-5-report.md), and the window-state, autostart,
-  hidden-launch, packaging, checksum, CSP, accessibility, and performance checks
-  in the [Phase 6 report](docs/phase-6-report.md). The code and model tests are
-  done; the performance gates are not claimed yet.
+  hidden-launch, installer/portable install-and-run, CSP, accessibility, and
+  performance checks in the [Phase 6 report](docs/phase-6-report.md). The code,
+  model tests, Windows build, packaging, and checksum verification are done; the
+  target walkthrough and performance gates are not claimed yet.
 
 ## The character
 
@@ -212,7 +214,7 @@ These are sequenced in the [roadmap](docs/roadmap.md) and governed by the
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
 | 5 | Voice | Implemented (`v0.7.0`); target validation pending |
-| 6 | Hardening and release | Implemented (`v0.8.0`); target validation pending |
+| 6 | Hardening and release | Implemented (`v0.8.0`); Windows CI passes, target validation pending |
 
 ## Stack
 
@@ -270,9 +272,16 @@ the model tests and frontend build, `cargo check`, the release build, the
 installer/portable packaging step, and `verify:release`, then uploads the
 artifacts and prints the SHA-256 checksums in the job summary.
 
+The `v0.8.0` run on 2026-12-08
+([47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970))
+passed every step and verified all four artifacts: the raw executable, NSIS
+installer, portable zip, and release notes. CI checksums are per-build and are
+not published as final release hashes.
+
 CI verifies the build and packaging path on Windows. It does not replace the
-target-machine walkthrough, interactive accessibility review, or RAM/CPU
-measurement listed in the [Phase 6 report](docs/phase-6-report.md).
+target-machine walkthrough, install/uninstall check, interactive accessibility
+review, or RAM/CPU measurement listed in the
+[Phase 6 report](docs/phase-6-report.md).
 
 ## Performance on the target machine
 
@@ -404,9 +413,9 @@ Performance rules for later phases:
   opt-in Windows autostart and start-hidden launch, crash-safe local storage
   with previous-good backups, verified clear-data, strict CSP, accessibility
   focus rings, and NSIS installer/portable packaging with SHA-256 checksums. The
-  Windows build, target walkthrough, artifact hashes, and performance
-  measurements are pending. See the
-  [release notes](docs/release-notes-v0.8.0.md).
+  Windows CI build, packaging, and checksum verification pass; the target
+  walkthrough, target-build artifact hashes, and performance measurements are
+  pending. See the [release notes](docs/release-notes-v0.8.0.md).
 
 ## Project layout
 

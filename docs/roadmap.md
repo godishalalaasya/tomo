@@ -67,7 +67,7 @@ a wall of KPI cards.
 | 3 | Editable study path, ranks, and growth | Implemented (`v0.5.0`); target validation pending |
 | 4 | Activity awareness, scheduled appearances, and custom Pomodoro | Implemented (`v0.6.0`); target validation pending |
 | 5 | Voice | Implemented (`v0.7.0`); target validation pending |
-| 6 | Hardening and release | Implemented (`v0.8.0`); target validation pending |
+| 6 | Hardening and release | Implemented (`v0.8.0`); Windows CI passes, target validation pending |
 
 The numbering is a sequence, not a calendar. Stunts follow the character shell,
 and Voice follows activity awareness, as required.
@@ -357,7 +357,7 @@ measurement still need to run on the target i3-1005G1 / 8 GB machine before the
 phase is marked complete. No Phase 5 performance numbers are claimed yet. See
 the [Phase 5 report](./phase-5-report.md).
 
-### Phase 6 — Hardening and release (implemented in `v0.8.0`; target validation pending)
+### Phase 6 — Hardening and release (implemented in `v0.8.0`; Windows CI passes, target validation pending)
 
 **Shipped in `v0.8.0`**
 
@@ -395,14 +395,19 @@ the [Phase 5 report](./phase-5-report.md).
   pending. No official Demon Slayer asset, voice clone, account, telemetry, or
   undeclared network path was added.
 
-**Pending target-machine gates:** Windows `cargo check` and release build,
-installer/portable generation and checksum verification, restart persistence of
-window bounds and startup settings, multi-monitor/150% DPI walkthrough, autostart
+**Windows CI:** the [Windows release validation run
+47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970) on
+2026-12-08 passed the model tests and frontend build, `cargo check`, the release
+build, NSIS installer/portable zip generation, and checksum verification for all
+four artifacts.
+
+**Pending target-machine gates:** restart persistence of window bounds and
+startup settings, multi-monitor/150% DPI walkthrough, autostart
 sign-out/sign-in check, hidden-launch flash check, clear-data verification on
-Windows, CSP DevTools check, keyboard/accessibility review, measured RAM/CPU,
-and the final artifact hashes. See the
-[Phase 6 report](./phase-6-report.md); no performance numbers or hashes are
-claimed until they run.
+Windows, installer install/uninstall and SmartScreen check, CSP DevTools check,
+keyboard/accessibility review, measured RAM/CPU, and the final target-build
+artifact hashes. See the [Phase 6 report](./phase-6-report.md); no performance
+numbers or target-build hashes are claimed until they run.
 
 ## RAM / CPU impact on the target machine (i3-1005G1, 8 GB)
 
@@ -485,6 +490,5 @@ measurement and the autostart/hidden-launch checks remain pending in the
 - [Release notes v0.5.0](./release-notes-v0.5.0.md)
 - [Release notes v0.6.0](./release-notes-v0.6.0.md)
 - [Release notes v0.7.0](./release-notes-v0.7.0.md)
-- [Release notes v0.8.0](./release-notes-v0.8.0.md)
 - [Release notes v0.8.0](./release-notes-v0.8.0.md)
 - [Character animation adapter](../src/character/README.md)

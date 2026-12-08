@@ -1,9 +1,9 @@
 # Tomo v0.8.0 — Hardening and Release Candidate
 
-**Status:** Release candidate. Phase 6 is implemented and the local checks pass.
-The Windows target walkthrough, Rust compile, installer/portable artifact build,
-checksum verification, and performance measurement are recorded when the
-release is cut on the target machine.
+**Status:** Release candidate. Phase 6 is implemented, the local checks pass, and
+Windows CI now passes the Rust compile, release build, installer/portable
+artifact build, and checksum verification. The target walkthrough and performance
+measurement are recorded when the release is cut on the target machine.
 
 Phase 6 is about trust rather than new study features. Tomo remembers where you
 left him, can start with Windows only if you ask, can stay in the tray, keeps a
@@ -65,11 +65,13 @@ security policy.
 - `npm run check` passes: 28/28 stunt-policy, 17/17 study-path, 14/14 schedule,
   9/9 Pomodoro, 13/13 voice, and 13/13 hardening checks, followed by the
   TypeScript and production Vite build.
-- The new native code is not compiled in this Linux workspace. Windows
-  `cargo check`, `npm run tauri build`, and the target walkthrough remain
-  pending and are listed in the [Phase 6 report](phase-6-report.md).
-- Installer generation, portable zip creation, and checksum verification have
-  not run yet. No artifact hash is claimed until the target build produces it.
+- Windows CI passes on `windows-latest`
+  ([run 47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970),
+  2026-12-08): `cargo check`, the release build, NSIS installer and portable zip
+  generation, and `verify:release` for all four artifacts. The target-machine
+  walkthrough remains pending in the [Phase 6 report](phase-6-report.md).
+- CI artifact hashes are per-build and are not published as final release
+  hashes; the target build will produce the published set.
 - No performance numbers are claimed for Phase 6. Window-state writes are
   throttled and event-driven; there is no new polling loop.
 
@@ -92,8 +94,11 @@ security policy.
 
 ## Known limitations
 
-- Windows target validation for Phases 2–5 is still pending. Phase 6 adds its own
-  pending checklist in the [Phase 6 report](phase-6-report.md).
+- Windows target-machine validation for Phases 2–5 is still pending. Phase 6 adds
+  its own pending checklist in the [Phase 6 report](phase-6-report.md).
+- CI proves the build and packaging path on Windows, not runtime behavior on the
+  target i3/8 GB machine. Install/uninstall, autostart, hidden launch, CSP, and
+  RAM/CPU checks still need the target walkthrough.
 - Autostart is Windows-only. In a non-Windows development build the setting
   reports that it is unavailable.
 - Start hidden affects the next launch. Toggling it does not hide the window you
