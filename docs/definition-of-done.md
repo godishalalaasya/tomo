@@ -59,8 +59,9 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   before any cloud call, and per-change approval. A local model is never the
   default on the 8 GB target.
 - Local data can be cleared from Settings, and clearing it is verified.
-- The GitHub repository remains private.
-- No official Demon Slayer artwork, sprites, logos, voice lines, or cloned real
+- The public GitHub repository contains no secrets, credentials, personal data,
+  or third-party assets. The app itself stays local-first with no account.
+- No official third-party artwork, sprites, logos, voice lines, or cloned real
   voices are included or downloaded.
 
 ### Personality and tone
@@ -91,7 +92,7 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 
 ### Documentation and release
 
-- README reflects the current phase and the private-repo status.
+- README reflects the current phase and the public-repo status.
 - Roadmap and Definition of Done are current.
 - Phase report or release notes include what changed, known limitations, and
   measured performance.
@@ -99,7 +100,7 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Window position/size memory works across restart, monitor changes, compact
   mode, and maximized state.
 - Autostart and start-hidden are opt-in, local, and removable by clearing data.
-- Git working tree is clean and the commit is pushed to the private repository.
+- Git working tree is clean and the commit is pushed to the repository.
 
 ## Phase-specific gates
 
@@ -246,12 +247,13 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Windows installer smoke test passes on `windows-latest`: silent NSIS install,
   launch, window controls, silent uninstall, and portable zip launch.
 - Windows runtime CI passes on `windows-latest`: launch, minimize/restore,
-  maximize/restore, hide-to-tray, and visible/hidden idle samples (72.5/76.2 MB
-  private working set at 0.08%/0.09% of all cores; CI numbers, not target
-  measurements).
-- **Pending target-machine gates:** window-state restart/multi-monitor/150% DPI
-  walkthrough, autostart sign-out/sign-in check,
-  hidden-launch flash check, interactive installer/SmartScreen check,
+  maximize/restore, hide-to-tray, window-state save/restore across restart,
+  maximized restore, hidden launch, Run-entry/start-hidden toggles, and
+  visible/hidden idle samples (72.5/75.8 MB private working set at 0.05% of all
+  cores; CI numbers, not target measurements).
+- **Pending target-machine gates:** window-state restart at 150% DPI and across
+  multi-monitor changes, autostart sign-out/sign-in check, hidden-launch flash
+  check on the target hardware, interactive installer/SmartScreen check,
   clear-data verification, CSP DevTools check, keyboard/accessibility review,
   and measured RAM/CPU. See the [Phase 6 report](./phase-6-report.md); no
   performance numbers or target-build artifact hashes are claimed until they

@@ -83,8 +83,8 @@ Legend: ⬜ not started · 🟡 blocked on target machine · 🔧 planned improv
 - [ ] 🔧 Add a **`LICENSE`** file (or state "all rights reserved" explicitly).
 - [ ] 🔧 Add a **`CHANGELOG.md`** and fold the seven `release-notes-*.md` files into it.
 - [ ] 🔧 Trim this README: move the per-phase performance notes into `docs/performance.md` and the full privacy detail into `docs/privacy.md`.
-- [ ] 🔧 **Reword the character's inspiration** if the repo ever goes public or the app is distributed. The "Demon Slayer" mentions invite IP scrutiny even though no assets are used. Describe the original design on its own terms.
-- [ ] 🔧 Re-check links and the "repository is private" statement if visibility changes.
+- [x] 🔧 **Reworded the character's inspiration** for the public repository. The docs describe the original boar-masked design on its own terms and name no third-party franchise.
+- [x] 🔧 **Repository visibility documented as public.** The privacy gates now require no secrets, personal data, or third-party assets in the repository.
 
 ---
 
@@ -217,9 +217,9 @@ npm run verify:release
 | Workflow | What it checks |
 |---|---|
 | [Windows release validation](.github/workflows/windows-release.yml) | Model tests, frontend build, `cargo check`, release build, packaging, `verify:release`, silent NSIS install/launch/uninstall, portable zip launch, titlebar and hide-to-tray checks. |
-| [Windows runtime validation](.github/workflows/windows-validation.yml) | Builds and launches the exe; checks minimize/restore, maximize/restore, hide-to-tray, and idle footprint. |
+| [Windows runtime validation](.github/workflows/windows-validation.yml) | Builds and launches the exe; checks minimize/restore, maximize/restore, hide-to-tray, window-state persistence across restart, hidden-launch no-flash, autostart/start-hidden toggles, and idle footprint. |
 
-Latest `v0.8.0` runs (2026-12-08) both passed: [release validation](https://github.com/godishalalaasya/tomo/actions/runs/47975832320), [runtime validation](https://github.com/godishalalaasya/tomo/actions/runs/47975832368). CI idle samples: 72.5 MB visible / 76.2 MB hidden, about 0.08% CPU. These are **CI numbers, not target-machine measurements**.
+Latest `v0.8.0` runs (2026-12-08) both passed: [release validation](https://github.com/godishalalaasya/tomo/actions/runs/47981499746), [runtime validation](https://github.com/godishalalaasya/tomo/actions/runs/47981499666). The runtime run also saved and restored window bounds across restart, restored a maximized window, kept a `--hidden` launch out of sight, and added/removed the Windows Run entry and start-hidden flag. CI idle samples: 72.5 MB visible / 75.8 MB hidden, about 0.05% CPU. These are **CI numbers, not target-machine measurements**.
 
 CI does not replace the target walkthrough, 150% DPI / multi-monitor check, interactive installer review, accessibility review, or target RAM/CPU measurement.
 

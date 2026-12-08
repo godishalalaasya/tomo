@@ -1,9 +1,11 @@
 # Tomo v0.8.0 — Hardening and Release Candidate
 
 **Status:** Release candidate. Phase 6 is implemented, the local checks pass, and
-Windows CI now passes the Rust compile, release build, installer/portable
-artifact build, and checksum verification. The target walkthrough and performance
-measurement are recorded when the release is cut on the target machine.
+Windows CI passes the Rust compile, release build, installer/portable artifact
+build, checksum verification, installer smoke test, window lifecycle, restart
+persistence, launch-preference mechanics, and idle footprint. The target
+walkthrough and performance measurement remain pending; this build is not
+claimed as target-validated.
 
 Phase 6 is about trust rather than new study features. Tomo remembers where you
 left him, can start with Windows only if you ask, can stay in the tray, keeps a
@@ -66,7 +68,7 @@ security policy.
   9/9 Pomodoro, 13/13 voice, and 13/13 hardening checks, followed by the
   TypeScript and production Vite build.
 - Windows CI passes on `windows-latest`
-  ([run 47975832320](https://github.com/godishalalaasya/tomo/actions/runs/47975832320),
+  ([run 47981499746](https://github.com/godishalalaasya/tomo/actions/runs/47981499746),
   2026-12-08): `cargo check`, the release build, NSIS installer and portable zip
   generation, and `verify:release` for all four artifacts. The same run
   silently installed the NSIS package, launched it, uninstalled it, and
@@ -74,11 +76,13 @@ security policy.
   checks. The target-machine walkthrough remains pending in the
   [Phase 6 report](phase-6-report.md).
 - Windows runtime CI also passes
-  ([run 47975832368](https://github.com/godishalalaasya/tomo/actions/runs/47975832368)):
+  ([run 47981499666](https://github.com/godishalalaasya/tomo/actions/runs/47981499666)):
   it launches the release executable, exercises minimize/restore,
-  maximize/restore, and hide-to-tray, and samples 72.5 MB visible / 76.2 MB
-  hidden private working set at 0.08% / 0.09% of all cores. These are CI
-  numbers, not target-machine measurements.
+  maximize/restore, and hide-to-tray, saves and restores window bounds across a
+  restart, restores a maximized window, keeps a `--hidden` launch invisible, and
+  adds/removes the Windows Run entry and `start-hidden.txt` through the Settings
+  switches. It samples 72.5 MB visible / 75.8 MB hidden private working set at
+  0.05% of all cores. These are CI numbers, not target-machine measurements.
 - CI artifact hashes are per-build and are not published as final release
   hashes; the target build will produce the published set.
 - No performance numbers are claimed for Phase 6. Window-state writes are
@@ -105,10 +109,11 @@ security policy.
 
 - Windows target-machine validation for Phases 2–5 is still pending. Phase 6 adds
   its own pending checklist in the [Phase 6 report](phase-6-report.md).
-- CI proves the build, packaging, silent install/uninstall, portable launch, and
-  basic window lifecycle on Windows, not target runtime behavior. Interactive
-  SmartScreen behavior, autostart, hidden launch, CSP, 150% DPI/multi-monitor,
-  and target RAM/CPU checks still need the target walkthrough.
+- CI proves the build, packaging, silent install/uninstall, portable launch,
+  window lifecycle, restart persistence, hidden launch, and launch-preference
+  mechanics on Windows, not target runtime behavior. Interactive SmartScreen
+  behavior, sign-out/sign-in autostart, CSP, 150% DPI/multi-monitor, and target
+  RAM/CPU checks still need the target walkthrough.
 - Autostart is Windows-only. In a non-Windows development build the setting
   reports that it is unavailable.
 - Start hidden affects the next launch. Toggling it does not hide the window you

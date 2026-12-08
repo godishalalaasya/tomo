@@ -10,7 +10,7 @@ onward.
 ## Product rules
 
 - **Original character and art.** Tomo is an original boar-masked warrior
-  inspired by Taisho-era demon-hunter fantasy. No official Demon Slayer artwork,
+  inspired by Taisho-era demon-hunter fantasy. No official third-party artwork,
   logos, sprites, voice lines, or voice clones are used or downloaded.
 - **Explicit progress only.** Ranks, looks, and topic progress change only when
   the user explicitly records an update. Passive activity awareness never awards
@@ -18,9 +18,10 @@ onward.
 - **No shame, no nagging.** Tomo is loud, boastful, competitive, and warm. He
   mocks the size of the mountain, never the user. Missed goals are not mentioned
   unless the user asks.
-- **Private by default.** The GitHub repository stays private. The app is local
-  first, has no account, and makes no network calls unless the user explicitly
-  opts into a cloud voice provider.
+- **Local-first by default.** The app has no account and makes no network calls
+  unless the user explicitly opts into a cloud voice provider. The GitHub
+  repository is public, so it must contain no secrets, personal data, or
+  third-party assets.
 - **Quiet hours and notification budget are product requirements**, not polish.
 - **The user owns the study path.** Subjects, topics, milestones, statuses, and
   order change only through explicit user actions. AI may propose path changes,
@@ -392,11 +393,11 @@ the [Phase 5 report](./phase-5-report.md).
   verified clearing, and storage failures. Existing Phase 2–5 suites still pass.
 - Code-side privacy, originality, and accessibility review recorded in the
   [Phase 6 report](./phase-6-report.md); the final target-machine review remains
-  pending. No official Demon Slayer asset, voice clone, account, telemetry, or
+  pending. No official third-party asset, voice clone, account, telemetry, or
   undeclared network path was added.
 
 **Windows CI:** the [Windows release validation run
-47975832320](https://github.com/godishalalaasya/tomo/actions/runs/47975832320) on
+47981499746](https://github.com/godishalalaasya/tomo/actions/runs/47981499746) on
 2026-12-08 passed the model tests and frontend build, `cargo check`, the release
 build, NSIS installer/portable zip generation, and checksum verification for all
 four artifacts. Its smoke test also silently installed, launched, and
@@ -404,19 +405,22 @@ uninstalled the NSIS package and launched the extracted portable build; both
 passed the titlebar window checks.
 
 A second [Windows runtime validation run
-47975832368](https://github.com/godishalalaasya/tomo/actions/runs/47975832368)
+47981499666](https://github.com/godishalalaasya/tomo/actions/runs/47981499666)
 passed on the same day: it launched the release executable, exercised
 minimize/restore, maximize/restore, and hide-to-tray with retried state
-assertions, and sampled 72.5 MB visible / 76.2 MB hidden private working set at
-0.08% / 0.09% of all cores. These are CI numbers, not target measurements.
+assertions, saved and restored window bounds across restart, restored a
+maximized window, kept a `--hidden` launch invisible, and added/removed the Run
+entry and start-hidden flag. It sampled 72.5 MB visible / 75.8 MB hidden private
+working set at 0.05% of all cores. These are CI numbers, not target
+measurements.
 
-**Pending target-machine gates (target-only):** restart persistence of window
-bounds and startup settings, multi-monitor/150% DPI walkthrough, autostart
-sign-out/sign-in check, hidden-launch flash check, clear-data verification on
-Windows, interactive installer/SmartScreen check, CSP DevTools check,
-keyboard/accessibility review, target RAM/CPU, and the final target-build
-artifact hashes. See the [Phase 6 report](./phase-6-report.md); no target
-performance numbers or target-build hashes are claimed until they run.
+**Pending target-machine gates (target-only):** window-state restart at
+150% DPI/multi-monitor, autostart sign-out/sign-in check, hidden-launch flash
+check on the target hardware, clear-data verification on Windows, interactive
+installer/SmartScreen check, CSP DevTools check, keyboard/accessibility review,
+target RAM/CPU, and the final target-build artifact hashes. See the
+[Phase 6 report](./phase-6-report.md); no target performance numbers or
+target-build hashes are claimed until they run.
 
 ## RAM / CPU impact on the target machine (i3-1005G1, 8 GB)
 
