@@ -3,8 +3,9 @@
 **Status:** Phase 6 is **implemented** in `v0.8.0`. The hardening model tests,
 existing Phase 2–5 suites, TypeScript build, and production Vite build pass. The
 Windows `cargo check`, release build, installer/portable artifact generation,
-checksum verification, basic window controls, hide-to-tray, and idle footprint
-samples pass in GitHub Actions CI. The target walkthrough and target RAM/CPU
+checksum verification, silent install/uninstall, portable launch, basic window
+controls, hide-to-tray, and idle footprint samples pass in GitHub Actions CI.
+The target walkthrough and target RAM/CPU
 measurement still need to run on the target i3-1005G1 / 8 GB machine. No Phase 6
 target performance numbers or target-build artifact hashes are claimed yet.
 
@@ -146,53 +147,62 @@ target performance numbers or target-build artifact hashes are claimed yet.
 
 The Rust changes add `serde_json`, the `Win32_System_Registry` feature, window
 state persistence, launch preferences, and the autostart commands. The Windows
-`cargo check`, release build, packaging, and checksum verification now pass in
-CI; the target-machine runtime checklist remains below.
+`cargo check`, release build, packaging, checksum verification, silent
+install/uninstall, portable launch, and basic window checks now pass in CI; the
+target-machine runtime checklist remains below.
 
 ### Windows CI validation
 
 The [Windows release validation run
-47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970)
-passed on `windows-latest` on 2026-12-08 for commit `25c1bd6`:
+47975832320](https://github.com/godishalalaasya/tomo/actions/runs/47975832320)
+passed on `windows-latest` on 2026-12-08 for commit `d87f35d`:
 
 - `npm ci`, `npm run check` (all six model suites plus the TypeScript/Vite
   production build), and `cargo check` passed.
 - `npm run package:release` produced `tomo.exe` (5,097,984 bytes),
-  `Tomo_0.8.0_x64-setup.exe` (1,713,139 bytes), and
-  `tomo-0.8.0-portable.zip` (2,140,728 bytes).
+  `Tomo_0.8.0_x64-setup.exe` (1,712,567 bytes), and
+  `tomo-0.8.0-portable.zip` (2,141,076 bytes).
 - `npm run verify:release` re-hashed and verified all four artifacts, including
   the release notes.
-- The 6,015,733-byte artifact bundle is attached to the run for 14 days.
+- The installer smoke test installed the NSIS package silently to
+  `%LOCALAPPDATA%\Tomo`, launched it, passed minimize/restore,
+  maximize/restore, and hide-to-tray, then uninstalled it and confirmed
+  `tomo.exe` was removed.
+- The portable zip was extracted and its executable passed the same window
+  checks.
+- The 6,016,859-byte artifact bundle is attached to the run for 14 days.
 
 CI hashes are per-build and are not recorded as final release hashes. The
-target-machine checklist below still governs runtime behavior and performance.
+target-machine checklist below still governs runtime behavior, interactive
+installer/SmartScreen behavior, and performance.
 
 ### Windows runtime CI validation
 
 The [Windows runtime validation run
-47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240)
-also passed on 2026-12-08 for commit `8bab1ab`:
+47975832368](https://github.com/godishalalaasya/tomo/actions/runs/47975832368)
+also passed on 2026-12-08 for commit `d87f35d`:
 
 - The release executable launched with WebView2 158.0.4370.45; UI Automation
   exposed 24 buttons.
 - The window appeared at 1040×729 and 96 DPI, clamped to the runner's 1024×768
   work area.
 - Minimize/restore, maximize/restore, and the titlebar hide-to-tray action
-  passed; the process stayed alive after hiding.
+  passed with retried state assertions; the process stayed alive after hiding.
 - The window icon was extracted at 32×32 and the app data folder was present.
-- Visible sample: 75.4 MB private working set at 0.04% of all cores. Hidden
-  sample: 76.1 MB at 0.04%, over 30 seconds each.
+- Visible sample: 72.5 MB private working set at 0.08% of all cores. Hidden
+  sample: 76.2 MB at 0.09%, over 30 seconds each.
 
 These are `windows-latest` numbers, not the target i3/8 GB machine. They exercise
 the basic window lifecycle and idle path, not 150% DPI, multi-monitor,
-restart-persistence, autostart, installer, CSP, keyboard, or target-performance
-gates.
+restart-persistence, autostart, interactive installer/SmartScreen, CSP,
+keyboard, or target-performance gates.
 
 ## Pending target-machine checklist
 
 Run these on the target Windows machine before marking Phase 6 complete. CI now
-covers the build/package path and the basic window lifecycle above; the steps
-below still need the target hardware, display layouts, and target measurements.
+covers the build/package path, silent install/uninstall, portable launch, and the
+basic window lifecycle above; the steps below still need the target hardware,
+display layouts, interactive SmartScreen review, and target measurements.
 
 1. Install Rust stable and the Visual Studio C++ workload, run `cargo check` in
    `src-tauri`, then `npm run tauri build -- --no-bundle` and
@@ -221,9 +231,10 @@ below still need the target hardware, display layouts, and target measurements.
    development policy. Check the network panel: there must be no remote request
    during normal local use.
 9. Run `npm run verify:release` on the target build and record its checksums
-   (CI already verified the CI build). Install the NSIS package, launch it,
-   uninstall it, and run the portable zip on a clean profile. Record the
-   SmartScreen behavior for the unsigned build.
+   (CI already verified the CI build). Install the NSIS package interactively,
+   launch it, uninstall it, and run the portable zip on a clean target profile.
+   Record the SmartScreen behavior for the unsigned build. CI already exercises
+   the silent install/uninstall and portable launch path on `windows-latest`.
 10. Measure visible idle, hidden idle, startup with autostart, and a move/resize
     burst for the release process tree including WebView2 children. Compare with
     the ≤200 MB private working set and ≤2% visible / ≤0.5% hidden CPU gates.
@@ -261,8 +272,9 @@ These remain expectations, not measurements, until the target checklist runs.
 ## Known limitations
 
 - Windows target-machine validation for Phases 2–5 is still pending.
-- CI exercises the basic window lifecycle and idle footprint on `windows-latest`,
-  but target runtime behavior, install/uninstall, 150% DPI, multi-monitor, and
+- CI exercises silent install/uninstall, portable launch, the basic window
+  lifecycle, and idle footprint on `windows-latest`, but target runtime behavior,
+  interactive installer/SmartScreen behavior, 150% DPI, multi-monitor, and
   performance on the i3/8 GB machine are not yet measured.
 - CI generated the raw executable, NSIS installer, and portable zip and verified
   all checksums. Those hashes belong to the CI build; final release hashes await

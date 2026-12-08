@@ -66,16 +66,19 @@ security policy.
   9/9 Pomodoro, 13/13 voice, and 13/13 hardening checks, followed by the
   TypeScript and production Vite build.
 - Windows CI passes on `windows-latest`
-  ([run 47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970),
+  ([run 47975832320](https://github.com/godishalalaasya/tomo/actions/runs/47975832320),
   2026-12-08): `cargo check`, the release build, NSIS installer and portable zip
-  generation, and `verify:release` for all four artifacts. The target-machine
-  walkthrough remains pending in the [Phase 6 report](phase-6-report.md).
+  generation, and `verify:release` for all four artifacts. The same run
+  silently installed the NSIS package, launched it, uninstalled it, and
+  launched the extracted portable build; both builds passed the titlebar window
+  checks. The target-machine walkthrough remains pending in the
+  [Phase 6 report](phase-6-report.md).
 - Windows runtime CI also passes
-  ([run 47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240)):
+  ([run 47975832368](https://github.com/godishalalaasya/tomo/actions/runs/47975832368)):
   it launches the release executable, exercises minimize/restore,
-  maximize/restore, and hide-to-tray, and samples 75.4 MB visible / 76.1 MB
-  hidden private working set at 0.04% of all cores. These are CI numbers, not
-  target-machine measurements.
+  maximize/restore, and hide-to-tray, and samples 72.5 MB visible / 76.2 MB
+  hidden private working set at 0.08% / 0.09% of all cores. These are CI
+  numbers, not target-machine measurements.
 - CI artifact hashes are per-build and are not published as final release
   hashes; the target build will produce the published set.
 - No performance numbers are claimed for Phase 6. Window-state writes are
@@ -102,10 +105,10 @@ security policy.
 
 - Windows target-machine validation for Phases 2–5 is still pending. Phase 6 adds
   its own pending checklist in the [Phase 6 report](phase-6-report.md).
-- CI proves the build, packaging, and basic window lifecycle on Windows, not
-  target runtime behavior. Install/uninstall, autostart, hidden launch, CSP,
-  150% DPI/multi-monitor, and target RAM/CPU checks still need the target
-  walkthrough.
+- CI proves the build, packaging, silent install/uninstall, portable launch, and
+  basic window lifecycle on Windows, not target runtime behavior. Interactive
+  SmartScreen behavior, autostart, hidden launch, CSP, 150% DPI/multi-monitor,
+  and target RAM/CPU checks still need the target walkthrough.
 - Autostart is Windows-only. In a non-Windows development build the setting
   reports that it is unavailable.
 - Start hidden affects the next launch. Toggling it does not hide the window you

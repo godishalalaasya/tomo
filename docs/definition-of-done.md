@@ -243,13 +243,15 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Windows CI passes (`2026-12-08`): model tests, frontend build, `cargo check`,
   release build, NSIS installer/portable zip generation, and checksum
   verification of all four artifacts.
+- Windows installer smoke test passes on `windows-latest`: silent NSIS install,
+  launch, window controls, silent uninstall, and portable zip launch.
 - Windows runtime CI passes on `windows-latest`: launch, minimize/restore,
-  maximize/restore, hide-to-tray, and visible/hidden idle samples (75.4/76.1 MB
-  private working set at 0.04% of all cores; CI numbers, not target
+  maximize/restore, hide-to-tray, and visible/hidden idle samples (72.5/76.2 MB
+  private working set at 0.08%/0.09% of all cores; CI numbers, not target
   measurements).
 - **Pending target-machine gates:** window-state restart/multi-monitor/150% DPI
   walkthrough, autostart sign-out/sign-in check,
-  hidden-launch flash check, installer install/uninstall and SmartScreen check,
+  hidden-launch flash check, interactive installer/SmartScreen check,
   clear-data verification, CSP DevTools check, keyboard/accessibility review,
   and measured RAM/CPU. See the [Phase 6 report](./phase-6-report.md); no
   performance numbers or target-build artifact hashes are claimed until they

@@ -271,28 +271,33 @@ The [Windows release validation](.github/workflows/windows-release.yml) workflow
 runs on `windows-latest` for every code change to `main` and on demand. It runs
 the model tests and frontend build, `cargo check`, the release build, the
 installer/portable packaging step, and `verify:release`, then uploads the
-artifacts and prints the SHA-256 checksums in the job summary.
+artifacts and prints the SHA-256 checksums in the job summary. It also silently
+installs the NSIS package, launches the installed app, uninstalls it, and
+extracts and launches the portable zip.
 
 The `v0.8.0` run on 2026-12-08
-([47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970))
+([47975832320](https://github.com/godishalalaasya/tomo/actions/runs/47975832320))
 passed every step and verified all four artifacts: the raw executable, NSIS
-installer, portable zip, and release notes. CI checksums are per-build and are
-not published as final release hashes.
+installer, portable zip, and release notes. Both the installed and portable
+builds passed the titlebar minimize/restore, maximize/restore, and hide-to-tray
+checks, and the silent uninstall removed the installed executable. CI checksums
+are per-build and are not published as final release hashes.
 
 A second [Windows runtime validation](.github/workflows/windows-validation.yml)
 workflow builds the executable, launches it on `windows-latest`, and checks
 minimize/restore, maximize/restore, the hide-to-tray control, and idle
 footprints. Its `v0.8.0` run
-([47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240))
+([47975832368](https://github.com/godishalalaasya/tomo/actions/runs/47975832368))
 also passed: the window appeared at 1040×729 (clamped to the runner's small work
 area), hide-to-tray kept the process alive, and the visible/hidden samples read
-75.4 MB / 76.1 MB private working set at 0.04% of all cores. These are CI
-numbers, not target-machine measurements.
+72.5 MB / 76.2 MB private working set at 0.08% / 0.09% of all cores. These are
+CI numbers, not target-machine measurements.
 
-CI verifies the build, packaging, and basic runtime path on Windows. It does not
-replace the target-machine walkthrough, 150% DPI/multi-monitor check,
-install/uninstall check, interactive accessibility review, or target RAM/CPU
-measurement listed in the [Phase 6 report](docs/phase-6-report.md).
+CI verifies the build, packaging, silent install/uninstall, portable launch, and
+basic runtime path on Windows. It does not replace the target-machine
+walkthrough, 150% DPI/multi-monitor check, interactive installer/SmartScreen
+review, interactive accessibility review, or target RAM/CPU measurement listed
+in the [Phase 6 report](docs/phase-6-report.md).
 
 ## Performance on the target machine
 
@@ -424,9 +429,10 @@ Performance rules for later phases:
   opt-in Windows autostart and start-hidden launch, crash-safe local storage
   with previous-good backups, verified clear-data, strict CSP, accessibility
   focus rings, and NSIS installer/portable packaging with SHA-256 checksums. The
-  Windows CI build, packaging, checksum verification, window-control checks, and
-  idle footprint samples pass; the target walkthrough, target-build artifact
-  hashes, and target performance measurements are pending. See the
+  Windows CI build, packaging, checksum verification, silent install/uninstall,
+  portable launch, window-control checks, and idle footprint samples pass; the
+  target walkthrough, target-build artifact hashes, and target performance
+  measurements are pending. See the
   [release notes](docs/release-notes-v0.8.0.md).
 
 ## Project layout

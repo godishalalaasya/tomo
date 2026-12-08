@@ -396,22 +396,24 @@ the [Phase 5 report](./phase-5-report.md).
   undeclared network path was added.
 
 **Windows CI:** the [Windows release validation run
-47970431970](https://github.com/godishalalaasya/tomo/actions/runs/47970431970) on
+47975832320](https://github.com/godishalalaasya/tomo/actions/runs/47975832320) on
 2026-12-08 passed the model tests and frontend build, `cargo check`, the release
 build, NSIS installer/portable zip generation, and checksum verification for all
-four artifacts.
+four artifacts. Its smoke test also silently installed, launched, and
+uninstalled the NSIS package and launched the extracted portable build; both
+passed the titlebar window checks.
 
 A second [Windows runtime validation run
-47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240)
+47975832368](https://github.com/godishalalaasya/tomo/actions/runs/47975832368)
 passed on the same day: it launched the release executable, exercised
-minimize/restore, maximize/restore, and hide-to-tray, and sampled 75.4 MB
-visible / 76.1 MB hidden private working set at 0.04% of all cores. These are
-CI numbers, not target measurements.
+minimize/restore, maximize/restore, and hide-to-tray with retried state
+assertions, and sampled 72.5 MB visible / 76.2 MB hidden private working set at
+0.08% / 0.09% of all cores. These are CI numbers, not target measurements.
 
 **Pending target-machine gates (target-only):** restart persistence of window
 bounds and startup settings, multi-monitor/150% DPI walkthrough, autostart
 sign-out/sign-in check, hidden-launch flash check, clear-data verification on
-Windows, installer install/uninstall and SmartScreen check, CSP DevTools check,
+Windows, interactive installer/SmartScreen check, CSP DevTools check,
 keyboard/accessibility review, target RAM/CPU, and the final target-build
 artifact hashes. See the [Phase 6 report](./phase-6-report.md); no target
 performance numbers or target-build hashes are claimed until they run.
