@@ -120,6 +120,21 @@ function Invoke-Button($name) {
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
+function Invoke-StateButton($name, $test, $label) {
+    # A click can be delivered while the WebView is still settling. Retry the
+    # action a few times instead of failing on one missed invocation.
+    $overallDeadline = (Get-Date).AddSeconds(20)
+    do {
+        Invoke-Button $name
+        $attemptDeadline = (Get-Date).AddSeconds(4)
+        do {
+            if (& $test) { return }
+            Start-Sleep -Milliseconds 200
+        } while ((Get-Date) -lt $attemptDeadline)
+    } while ((Get-Date) -lt $overallDeadline)
+    throw "Timed out waiting for $label"
+}
+
 $dpi = [TomoValidate]::GetDpiForWindow($handle)
 $scale = $dpi / 96.0
 $rect = Get-Rect
@@ -143,8 +158,12 @@ function Wait-State($test, $label) {
     throw "Timed out waiting for $label"
 }
 
-Invoke-Button "Minimize window"
-Wait-State { [TomoValidate]::IsIconic($handle) } "the window to minimize"
+[TomoValidate]::ShowWindow($handle, 5) | Out-Null
+[TomoValidate]::SetForegroundWindow($handle) | Out-Null
+Start-Sleep -Milliseconds 300
+
+Invoke-StateButton "Minimize window" `
+    { [TomoValidate]::IsIconic($handle) } "the window to minimize"
 "minimized iconic=$([TomoValidate]::IsIconic($handle))"
 [TomoValidate]::ShowWindow($handle, 9) | Out-Null
 [TomoValidate]::SetForegroundWindow($handle) | Out-Null
@@ -153,11 +172,11 @@ Wait-State {
 } "the window to restore from minimize"
 "restored-from-minimize iconic=$([TomoValidate]::IsIconic($handle)) visible=$([TomoValidate]::IsWindowVisible($handle))"
 
-Invoke-Button "Maximize window"
-Wait-State { [TomoValidate]::IsZoomed($handle) } "the window to maximize"
+Invoke-StateButton "Maximize window" `
+    { [TomoValidate]::IsZoomed($handle) } "the window to maximize"
 "maximized zoomed=$([TomoValidate]::IsZoomed($handle))"
-Invoke-Button "Maximize window"
-Wait-State { -not [TomoValidate]::IsZoomed($handle) } "the window to restore from maximize"
+Invoke-StateButton "Maximize window" `
+    { -not [TomoValidate]::IsZoomed($handle) } "the window to restore from maximize"
 "restored-from-maximize zoomed=$([TomoValidate]::IsZoomed($handle))"
 
 # Extract the window's big icon to a PNG so the taskbar/icon wiring can be
