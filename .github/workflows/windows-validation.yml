@@ -9,6 +9,8 @@ on:
       - "src/**"
       - "src-tauri/**"
       - "scripts/validate-window.ps1"
+      - "scripts/validate-persistence.ps1"
+      - "scripts/validate-launch-preferences.ps1"
       - "scripts/measure-app.ps1"
       - "scripts/diagnose-windows-launch.ps1"
       - "package.json"
@@ -99,6 +101,18 @@ jobs:
           ./scripts/validate-window.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
             Tee-Object -FilePath validate-window.log
 
+      - name: Validate window-state persistence
+        shell: pwsh
+        run: |
+          ./scripts/validate-persistence.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
+            Tee-Object -FilePath validate-persistence.log
+
+      - name: Validate autostart and start-hidden preferences
+        shell: pwsh
+        run: |
+          ./scripts/validate-launch-preferences.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
+            Tee-Object -FilePath validate-launch-preferences.log
+
       - name: Measure the visible footprint
         shell: pwsh
         run: |
@@ -134,6 +148,9 @@ jobs:
             diagnose-launch.log
             measure-hidden.log
             measure-visible.log
+            validate-launch-preferences.log
+            validate-persistence.log
             validate-window.log
           if-no-files-found: warn
           retention-days: 14
+
