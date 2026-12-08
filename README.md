@@ -127,8 +127,9 @@ content security policy, and installer/portable packaging with checksums.
   [Phase 5 report](docs/phase-5-report.md), and the window-state, autostart,
   hidden-launch, installer/portable install-and-run, CSP, accessibility, and
   performance checks in the [Phase 6 report](docs/phase-6-report.md). The code,
-  model tests, Windows build, packaging, and checksum verification are done; the
-  target walkthrough and performance gates are not claimed yet.
+  model tests, Windows build, packaging, checksum verification, and basic runtime
+  checks are done; the target walkthrough and target performance gates are not
+  claimed yet.
 
 ## The character
 
@@ -278,10 +279,20 @@ passed every step and verified all four artifacts: the raw executable, NSIS
 installer, portable zip, and release notes. CI checksums are per-build and are
 not published as final release hashes.
 
-CI verifies the build and packaging path on Windows. It does not replace the
-target-machine walkthrough, install/uninstall check, interactive accessibility
-review, or RAM/CPU measurement listed in the
-[Phase 6 report](docs/phase-6-report.md).
+A second [Windows runtime validation](.github/workflows/windows-validation.yml)
+workflow builds the executable, launches it on `windows-latest`, and checks
+minimize/restore, maximize/restore, the hide-to-tray control, and idle
+footprints. Its `v0.8.0` run
+([47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240))
+also passed: the window appeared at 1040×729 (clamped to the runner's small work
+area), hide-to-tray kept the process alive, and the visible/hidden samples read
+75.4 MB / 76.1 MB private working set at 0.04% of all cores. These are CI
+numbers, not target-machine measurements.
+
+CI verifies the build, packaging, and basic runtime path on Windows. It does not
+replace the target-machine walkthrough, 150% DPI/multi-monitor check,
+install/uninstall check, interactive accessibility review, or target RAM/CPU
+measurement listed in the [Phase 6 report](docs/phase-6-report.md).
 
 ## Performance on the target machine
 
@@ -413,9 +424,10 @@ Performance rules for later phases:
   opt-in Windows autostart and start-hidden launch, crash-safe local storage
   with previous-good backups, verified clear-data, strict CSP, accessibility
   focus rings, and NSIS installer/portable packaging with SHA-256 checksums. The
-  Windows CI build, packaging, and checksum verification pass; the target
-  walkthrough, target-build artifact hashes, and performance measurements are
-  pending. See the [release notes](docs/release-notes-v0.8.0.md).
+  Windows CI build, packaging, checksum verification, window-control checks, and
+  idle footprint samples pass; the target walkthrough, target-build artifact
+  hashes, and target performance measurements are pending. See the
+  [release notes](docs/release-notes-v0.8.0.md).
 
 ## Project layout
 
@@ -449,6 +461,7 @@ docs/
   roadmap.md          Phases, theme, personality, RAM/CPU impact
   definition-of-done.md
 scripts/icon.html     Source for the original app icon
+scripts/diagnose-windows-launch.ps1
 scripts/measure-app.ps1
 scripts/measure-stunt-peak.ps1
 scripts/package-release.ps1

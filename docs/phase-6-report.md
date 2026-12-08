@@ -2,10 +2,11 @@
 
 **Status:** Phase 6 is **implemented** in `v0.8.0`. The hardening model tests,
 existing Phase 2–5 suites, TypeScript build, and production Vite build pass. The
-Windows `cargo check`, release build, installer/portable artifact generation, and
-checksum verification pass in GitHub Actions CI. The target walkthrough and
-RAM/CPU measurement still need to run on the target i3-1005G1 / 8 GB machine. No
-Phase 6 performance numbers or target-build artifact hashes are claimed yet.
+Windows `cargo check`, release build, installer/portable artifact generation,
+checksum verification, basic window controls, hide-to-tray, and idle footprint
+samples pass in GitHub Actions CI. The target walkthrough and target RAM/CPU
+measurement still need to run on the target i3-1005G1 / 8 GB machine. No Phase 6
+target performance numbers or target-build artifact hashes are claimed yet.
 
 ## What shipped
 
@@ -166,9 +167,32 @@ passed on `windows-latest` on 2026-12-08 for commit `25c1bd6`:
 CI hashes are per-build and are not recorded as final release hashes. The
 target-machine checklist below still governs runtime behavior and performance.
 
+### Windows runtime CI validation
+
+The [Windows runtime validation run
+47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240)
+also passed on 2026-12-08 for commit `8bab1ab`:
+
+- The release executable launched with WebView2 158.0.4370.45; UI Automation
+  exposed 24 buttons.
+- The window appeared at 1040×729 and 96 DPI, clamped to the runner's 1024×768
+  work area.
+- Minimize/restore, maximize/restore, and the titlebar hide-to-tray action
+  passed; the process stayed alive after hiding.
+- The window icon was extracted at 32×32 and the app data folder was present.
+- Visible sample: 75.4 MB private working set at 0.04% of all cores. Hidden
+  sample: 76.1 MB at 0.04%, over 30 seconds each.
+
+These are `windows-latest` numbers, not the target i3/8 GB machine. They exercise
+the basic window lifecycle and idle path, not 150% DPI, multi-monitor,
+restart-persistence, autostart, installer, CSP, keyboard, or target-performance
+gates.
+
 ## Pending target-machine checklist
 
-Run these on the target Windows machine before marking Phase 6 complete:
+Run these on the target Windows machine before marking Phase 6 complete. CI now
+covers the build/package path and the basic window lifecycle above; the steps
+below still need the target hardware, display layouts, and target measurements.
 
 1. Install Rust stable and the Visual Studio C++ workload, run `cargo check` in
    `src-tauri`, then `npm run tauri build -- --no-bundle` and
@@ -237,9 +261,9 @@ These remain expectations, not measurements, until the target checklist runs.
 ## Known limitations
 
 - Windows target-machine validation for Phases 2–5 is still pending.
-- The native code compiles and packages on `windows-latest` in CI, but runtime
-  behavior, install/uninstall, and performance on the target i3/8 GB machine are
-  not yet measured.
+- CI exercises the basic window lifecycle and idle footprint on `windows-latest`,
+  but target runtime behavior, install/uninstall, 150% DPI, multi-monitor, and
+  performance on the i3/8 GB machine are not yet measured.
 - CI generated the raw executable, NSIS installer, and portable zip and verified
   all checksums. Those hashes belong to the CI build; final release hashes await
   the target build.

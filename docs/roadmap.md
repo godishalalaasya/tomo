@@ -401,13 +401,20 @@ the [Phase 5 report](./phase-5-report.md).
 build, NSIS installer/portable zip generation, and checksum verification for all
 four artifacts.
 
-**Pending target-machine gates:** restart persistence of window bounds and
-startup settings, multi-monitor/150% DPI walkthrough, autostart
+A second [Windows runtime validation run
+47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240)
+passed on the same day: it launched the release executable, exercised
+minimize/restore, maximize/restore, and hide-to-tray, and sampled 75.4 MB
+visible / 76.1 MB hidden private working set at 0.04% of all cores. These are
+CI numbers, not target measurements.
+
+**Pending target-machine gates (target-only):** restart persistence of window
+bounds and startup settings, multi-monitor/150% DPI walkthrough, autostart
 sign-out/sign-in check, hidden-launch flash check, clear-data verification on
 Windows, installer install/uninstall and SmartScreen check, CSP DevTools check,
-keyboard/accessibility review, measured RAM/CPU, and the final target-build
-artifact hashes. See the [Phase 6 report](./phase-6-report.md); no performance
-numbers or target-build hashes are claimed until they run.
+keyboard/accessibility review, target RAM/CPU, and the final target-build
+artifact hashes. See the [Phase 6 report](./phase-6-report.md); no target
+performance numbers or target-build hashes are claimed until they run.
 
 ## RAM / CPU impact on the target machine (i3-1005G1, 8 GB)
 

@@ -70,6 +70,12 @@ security policy.
   2026-12-08): `cargo check`, the release build, NSIS installer and portable zip
   generation, and `verify:release` for all four artifacts. The target-machine
   walkthrough remains pending in the [Phase 6 report](phase-6-report.md).
+- Windows runtime CI also passes
+  ([run 47972861240](https://github.com/godishalalaasya/tomo/actions/runs/47972861240)):
+  it launches the release executable, exercises minimize/restore,
+  maximize/restore, and hide-to-tray, and samples 75.4 MB visible / 76.1 MB
+  hidden private working set at 0.04% of all cores. These are CI numbers, not
+  target-machine measurements.
 - CI artifact hashes are per-build and are not published as final release
   hashes; the target build will produce the published set.
 - No performance numbers are claimed for Phase 6. Window-state writes are
@@ -96,9 +102,10 @@ security policy.
 
 - Windows target-machine validation for Phases 2–5 is still pending. Phase 6 adds
   its own pending checklist in the [Phase 6 report](phase-6-report.md).
-- CI proves the build and packaging path on Windows, not runtime behavior on the
-  target i3/8 GB machine. Install/uninstall, autostart, hidden launch, CSP, and
-  RAM/CPU checks still need the target walkthrough.
+- CI proves the build, packaging, and basic window lifecycle on Windows, not
+  target runtime behavior. Install/uninstall, autostart, hidden launch, CSP,
+  150% DPI/multi-monitor, and target RAM/CPU checks still need the target
+  walkthrough.
 - Autostart is Windows-only. In a non-Windows development build the setting
   reports that it is unavailable.
 - Start hidden affects the next launch. Toggling it does not hide the window you

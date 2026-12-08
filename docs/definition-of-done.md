@@ -243,6 +243,10 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Windows CI passes (`2026-12-08`): model tests, frontend build, `cargo check`,
   release build, NSIS installer/portable zip generation, and checksum
   verification of all four artifacts.
+- Windows runtime CI passes on `windows-latest`: launch, minimize/restore,
+  maximize/restore, hide-to-tray, and visible/hidden idle samples (75.4/76.1 MB
+  private working set at 0.04% of all cores; CI numbers, not target
+  measurements).
 - **Pending target-machine gates:** window-state restart/multi-monitor/150% DPI
   walkthrough, autostart sign-out/sign-in check,
   hidden-launch flash check, installer install/uninstall and SmartScreen check,
