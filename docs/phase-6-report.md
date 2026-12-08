@@ -156,14 +156,14 @@ target-machine runtime checklist remains below.
 ### Windows CI validation
 
 The [Windows release validation run
-47981499746](https://github.com/godishalalaasya/tomo/actions/runs/47981499746)
-passed on `windows-latest` on 2026-12-08 for commit `9569461`:
+48009082779](https://github.com/godishalalaasya/tomo/actions/runs/48009082779)
+passed on `windows-latest` on 2026-12-08 for commit `e1e7d14`:
 
 - `npm ci`, `npm run check` (all six model suites plus the TypeScript/Vite
   production build), and `cargo check` passed.
 - `npm run package:release` produced `tomo.exe` (5,097,984 bytes),
-  `Tomo_0.8.0_x64-setup.exe` (1,712,796 bytes), and
-  `tomo-0.8.0-portable.zip` (2,141,172 bytes).
+  `Tomo_0.8.0_x64-setup.exe` (1,712,924 bytes), and
+  `tomo-0.8.0-portable.zip` (2,141,285 bytes).
 - `npm run verify:release` re-hashed and verified all four artifacts, including
   the release notes.
 - The installer smoke test installed the NSIS package silently to
@@ -172,17 +172,19 @@ passed on `windows-latest` on 2026-12-08 for commit `9569461`:
   `tomo.exe` was removed.
 - The portable zip was extracted and its executable passed the same window
   checks.
-- The 6,017,268-byte artifact bundle is attached to the run for 14 days.
+- The 6,017,674-byte artifact bundle is attached to the run for 14 days.
 
-CI hashes are per-build and are not recorded as final release hashes. The
-target-machine checklist below still governs runtime behavior, interactive
+The run's executable, installer, portable zip, release notes, and
+`checksums.txt` were published unchanged as the [`v0.8.0` pre-release](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0).
+Those checksums verify the CI build, not a target build. The target-machine
+checklist below still governs runtime behavior, interactive
 installer/SmartScreen behavior, and performance.
 
 ### Windows runtime CI validation
 
 The [Windows runtime validation run
-47981499666](https://github.com/godishalalaasya/tomo/actions/runs/47981499666)
-also passed on 2026-12-08 for commit `9569461`:
+48009082696](https://github.com/godishalalaasya/tomo/actions/runs/48009082696)
+also passed on 2026-12-08 for commit `e1e7d14`:
 
 - The release executable launched at 96 DPI with the window clamped to the
   runner's 1024×768 work area (1040×729 outer size).
@@ -197,8 +199,8 @@ also passed on 2026-12-08 for commit `9569461`:
 - The Settings startup switches created exactly one `Tomo` Run entry pointing at
   the built executable, wrote then cleared `start-hidden.txt`, and removed the
   Run entry when switched back off.
-- Visible sample: 72.5 MB private working set at 0.05% of all cores. Hidden
-  sample: 75.8 MB at 0.05%, over 30 seconds each.
+- Visible sample: 75.6 MB private working set at 0.10% of all cores. Hidden
+  sample: 75.8 MB at 0.07%, over 30 seconds each.
 
 These are `windows-latest` numbers, not the target i3/8 GB machine. They exercise
 the window lifecycle, restart persistence, hidden launch, launch-preference
@@ -257,8 +259,9 @@ display layouts, interactive SmartScreen review, and target measurements.
     no account, telemetry, analytics, or undeclared network calls; microphone
     consent copy matches the installed speech stack; no official third-party
     asset or voice clone; no secrets or personal data in the public repository.
-13. Record the real results and artifact hashes in this report, update the
-    roadmap/README status, tag `v0.8.0`, and publish the release.
+13. Record the real results and target-build hashes in this report, update the
+    roadmap/README status, and promote the published `v0.8.0` pre-release to a
+    final release.
 
 ## Performance expectations
 
@@ -287,9 +290,9 @@ These remain expectations, not measurements, until the target checklist runs.
   footprint on `windows-latest`, but target runtime behavior, sign-out/sign-in
   autostart, interactive installer/SmartScreen behavior, 150% DPI,
   multi-monitor, and performance on the i3/8 GB machine are not yet measured.
-- CI generated the raw executable, NSIS installer, and portable zip and verified
-  all checksums. Those hashes belong to the CI build; final release hashes await
-  the target build.
+- CI generated the raw executable, NSIS installer, and portable zip, verified all
+  checksums, and published them as the `v0.8.0` pre-release. Those hashes belong
+  to the CI build; final target-build hashes await the target walkthrough.
 - Autostart is Windows-only and is reported as unavailable in non-Windows
   development builds.
 - Start hidden applies to the next launch, not the current window.

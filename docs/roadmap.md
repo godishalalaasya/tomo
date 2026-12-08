@@ -358,7 +358,7 @@ measurement still need to run on the target i3-1005G1 / 8 GB machine before the
 phase is marked complete. No Phase 5 performance numbers are claimed yet. See
 the [Phase 5 report](./phase-5-report.md).
 
-### Phase 6 — Hardening and release (implemented in `v0.8.0`; Windows CI passes, target validation pending)
+### Phase 6 — Hardening and release (implemented in `v0.8.0`; pre-release published, target validation pending)
 
 **Shipped in `v0.8.0`**
 
@@ -397,7 +397,7 @@ the [Phase 5 report](./phase-5-report.md).
   undeclared network path was added.
 
 **Windows CI:** the [Windows release validation run
-47981499746](https://github.com/godishalalaasya/tomo/actions/runs/47981499746) on
+48009082779](https://github.com/godishalalaasya/tomo/actions/runs/48009082779) on
 2026-12-08 passed the model tests and frontend build, `cargo check`, the release
 build, NSIS installer/portable zip generation, and checksum verification for all
 four artifacts. Its smoke test also silently installed, launched, and
@@ -405,14 +405,20 @@ uninstalled the NSIS package and launched the extracted portable build; both
 passed the titlebar window checks.
 
 A second [Windows runtime validation run
-47981499666](https://github.com/godishalalaasya/tomo/actions/runs/47981499666)
+48009082696](https://github.com/godishalalaasya/tomo/actions/runs/48009082696)
 passed on the same day: it launched the release executable, exercised
 minimize/restore, maximize/restore, and hide-to-tray with retried state
 assertions, saved and restored window bounds across restart, restored a
 maximized window, kept a `--hidden` launch invisible, and added/removed the Run
-entry and start-hidden flag. It sampled 72.5 MB visible / 75.8 MB hidden private
-working set at 0.05% of all cores. These are CI numbers, not target
+entry and start-hidden flag. It sampled 75.6 MB visible / 75.8 MB hidden private
+working set at 0.10% / 0.07% of all cores. These are CI numbers, not target
 measurements.
+
+The CI-built executable, installer, portable zip, notes, and checksums are
+published as the [`v0.8.0` pre-release](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0).
+`v0.4.0`–`v0.7.0` are also tagged and published as historical source
+pre-releases. Promotion to a final `v0.8.0` release follows the target gates
+below.
 
 **Pending target-machine gates (target-only):** window-state restart at
 150% DPI/multi-monitor, autostart sign-out/sign-in check, hidden-launch flash

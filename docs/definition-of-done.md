@@ -249,8 +249,12 @@ recorded in [phase-0-report.md](./phase-0-report.md).
 - Windows runtime CI passes on `windows-latest`: launch, minimize/restore,
   maximize/restore, hide-to-tray, window-state save/restore across restart,
   maximized restore, hidden launch, Run-entry/start-hidden toggles, and
-  visible/hidden idle samples (72.5/75.8 MB private working set at 0.05% of all
-  cores; CI numbers, not target measurements).
+  visible/hidden idle samples (75.6/75.8 MB private working set at
+  0.10%/0.07% of all cores; CI numbers, not target measurements).
+- `v0.8.0` is tagged and published as a pre-release with the CI-built
+  executable, NSIS installer, portable zip, release notes, and `checksums.txt`.
+  The tag and assets are promoted to a final release only after the target
+  gates pass.
 - **Pending target-machine gates:** window-state restart at 150% DPI and across
   multi-monitor changes, autostart sign-out/sign-in check, hidden-launch flash
   check on the target hardware, interactive installer/SmartScreen check,

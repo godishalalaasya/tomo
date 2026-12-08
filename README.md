@@ -4,8 +4,8 @@ A private, local-first Windows study companion: an original boar-masked warrior 
 
 ![status](https://img.shields.io/badge/version-v0.8.0-teal) ![platform](https://img.shields.io/badge/platform-Windows%2011-blue) ![stack](https://img.shields.io/badge/Tauri%20v2-React%2019-orange) ![privacy](https://img.shields.io/badge/telemetry-none-green)
 
-> **Status:** All six build phases are implemented (`v0.8.0`) and Windows CI passes.
-> **Not yet done:** the hands-on walkthrough on the target machine (Phases 2–6), a signed release, and the final published artifacts. See [Remaining tasks](#remaining-tasks).
+> **Status:** All six build phases are implemented (`v0.8.0`), Windows CI passes, and [`v0.8.0` is published as a pre-release](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0) with the CI-built executable, NSIS installer, portable zip, and SHA-256 checksums.
+> **Not yet done:** the hands-on walkthrough on the target machine (Phases 2–6), target-built checksums, code signing, and promotion of the pre-release to a final release. See [Remaining tasks](#remaining-tasks).
 
 ---
 
@@ -27,7 +27,7 @@ A private, local-first Windows study companion: an original boar-masked warrior 
 
 ## Remaining tasks
 
-Legend: ⬜ not started · 🟡 blocked on target machine · 🔧 planned improvement
+Legend: ✅ done · ⬜ not started · 🟡 blocked on target machine · 🔧 planned improvement
 
 ### 1. Release blockers
 
@@ -42,8 +42,8 @@ Legend: ⬜ not started · 🟡 blocked on target machine · 🔧 planned improv
 - [ ] 🟡 Check **150% DPI and multi-monitor** behavior (window-state clamping, compact mode).
 - [ ] 🟡 Interactive **installer and SmartScreen review**.
 - [ ] 🟡 Interactive **accessibility pass** (keyboard-only, screen reader, contrast, focus order).
-- [ ] ⬜ Create **Git tags** for `v0.4.0` through `v0.8.0` and publish the GitHub Releases (only `v0.1.0-phase0`, `v0.2.0`, and `v0.3.0` are tagged).
-- [ ] ⬜ Publish **final release checksums** from the target-built artifacts (CI hashes are per-build only).
+- [x] ✅ Create **Git tags** for `v0.4.0` through `v0.8.0` and publish the GitHub Releases. `v0.4.0`–`v0.8.0` are pre-releases because target-machine validation is still pending.
+- [ ] 🟡 Publish **final target-built checksums** and promote `v0.8.0` to a final release after the target walkthrough. The pre-release currently ships CI-built hashes.
 
 ### 2. Distribution
 
@@ -219,7 +219,7 @@ npm run verify:release
 | [Windows release validation](.github/workflows/windows-release.yml) | Model tests, frontend build, `cargo check`, release build, packaging, `verify:release`, silent NSIS install/launch/uninstall, portable zip launch, titlebar and hide-to-tray checks. |
 | [Windows runtime validation](.github/workflows/windows-validation.yml) | Builds and launches the exe; checks minimize/restore, maximize/restore, hide-to-tray, window-state persistence across restart, hidden-launch no-flash, autostart/start-hidden toggles, and idle footprint. |
 
-Latest `v0.8.0` runs (2026-12-08) both passed: [release validation](https://github.com/godishalalaasya/tomo/actions/runs/47981499746), [runtime validation](https://github.com/godishalalaasya/tomo/actions/runs/47981499666). The runtime run also saved and restored window bounds across restart, restored a maximized window, kept a `--hidden` launch out of sight, and added/removed the Windows Run entry and start-hidden flag. CI idle samples: 72.5 MB visible / 75.8 MB hidden, about 0.05% CPU. These are **CI numbers, not target-machine measurements**.
+Latest `v0.8.0` runs (2026-12-08) both passed: [release validation](https://github.com/godishalalaasya/tomo/actions/runs/48009082779), [runtime validation](https://github.com/godishalalaasya/tomo/actions/runs/48009082696). The runtime run also saved and restored window bounds across restart, restored a maximized window, kept a `--hidden` launch out of sight, and added/removed the Windows Run entry and start-hidden flag. Final CI idle samples: 75.6 MB visible / 75.8 MB hidden private working set at 0.10% / 0.07% of all cores. These are **CI numbers, not target-machine measurements**. The pre-release assets are these exact CI builds; their SHA-256 hashes are attached as `checksums.txt`.
 
 CI does not replace the target walkthrough, 150% DPI / multi-monitor check, interactive installer review, accessibility review, or target RAM/CPU measurement.
 
@@ -269,15 +269,15 @@ Per-phase cost estimates are in each phase report under [`docs/`](docs/).
 |---|---|---|---|
 | 0 | Desktop shell spike | `v0.1.0-phase0` | Complete, frozen |
 | 1 | Character shell, app foundation, summon control | `v0.2.0`, `v0.3.0` | Complete |
-| 2 | Stunts and personality | `v0.4.0` | Implemented; target validation pending |
-| 3 | Study path, ranks, growth | `v0.5.0` | Implemented; target validation pending |
-| 4 | Awareness, schedules, custom Pomodoro | `v0.6.0` | Implemented; target validation pending |
-| 5 | Voice | `v0.7.0` | Implemented; target validation pending |
-| 6 | Hardening and release | `v0.8.0` | Implemented; CI passes; target validation pending |
+| 2 | Stunts and personality | `v0.4.0` | Implemented; pre-release published; target validation pending |
+| 3 | Study path, ranks, growth | `v0.5.0` | Implemented; pre-release published; target validation pending |
+| 4 | Awareness, schedules, custom Pomodoro | `v0.6.0` | Implemented; pre-release published; target validation pending |
+| 5 | Voice | `v0.7.0` | Implemented; pre-release published; target validation pending |
+| 6 | Hardening and release | `v0.8.0` | Implemented; CI passes; pre-release published; target validation pending |
 
 Release notes: [v0.2.0](docs/release-notes-v0.2.0.md) · [v0.3.0](docs/release-notes-v0.3.0.md) · [v0.4.0](docs/release-notes-v0.4.0.md) · [v0.5.0](docs/release-notes-v0.5.0.md) · [v0.6.0](docs/release-notes-v0.6.0.md) · [v0.7.0](docs/release-notes-v0.7.0.md) · [v0.8.0](docs/release-notes-v0.8.0.md)
 
-Published tags: [v0.1.0-phase0](https://github.com/godishalalaasya/tomo/releases/tag/v0.1.0-phase0), [v0.2.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.2.0), [v0.3.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.3.0). Versions `v0.4.0`–`v0.8.0` are release candidates with no tag yet.
+Published releases: [v0.1.0-phase0](https://github.com/godishalalaasya/tomo/releases/tag/v0.1.0-phase0), [v0.2.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.2.0), and [v0.3.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.3.0) are stable. [v0.4.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.4.0), [v0.5.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.5.0), [v0.6.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.6.0), [v0.7.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.7.0), and [v0.8.0](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0) are pre-releases. `v0.8.0` includes the CI-built installer, portable zip, executable, and checksums.
 
 ---
 
