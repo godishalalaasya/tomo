@@ -1,10 +1,14 @@
 param(
     [string]$Exe = "C:\Users\user\tomo\src-tauri\target\release\tomo.exe",
-    [int]$Seconds = 30
+    [int]$Seconds = 30,
+    [switch]$Fresh,
+    [switch]$Hide
 )
 
 $ErrorActionPreference = "Stop"
 
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
@@ -66,6 +70,82 @@ function Get-ProcessTreeIds {
     return $result
 }
 
+function Clear-TomoData {
+    Get-Process tomo -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+    $dataDir = Join-Path $env:LOCALAPPDATA "com.tomo.study"
+    for ($attempt = 0; $attempt -lt 5; $attempt++) {
+        if (-not (Test-Path $dataDir)) { break }
+        try {
+            Remove-Item $dataDir -Recurse -Force -ErrorAction Stop
+            break
+        } catch {
+            Start-Sleep -Seconds 1
+        }
+    }
+    if (Test-Path $dataDir) { throw "Could not clear $dataDir" }
+
+    # The native shell remembers launch visibility, start-hidden, and window
+    # bounds outside WebView storage. Reset them so a fresh measurement starts
+    # with the default visible window instead of inheriting an earlier run.
+    $configDir = Join-Path $env:APPDATA "com.tomo.study"
+    foreach ($name in @("visibility.txt", "start-hidden.txt", "window-state.json")) {
+        Remove-Item (Join-Path $configDir $name) -Force -ErrorAction SilentlyContinue
+    }
+    Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "Tomo" -ErrorAction SilentlyContinue
+}
+
+function Hide-TomoWindow {
+    param([IntPtr]$Handle)
+
+    # CSS can uppercase control names, and a cold WebView may expose the UIA
+    # tree a little after the first paint. Retry a case-insensitive match.
+    $buttonCondition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Button
+    )
+    $button = $null
+    $findDeadline = (Get-Date).AddSeconds(15)
+    do {
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($Handle)
+        $buttons = $root.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            $buttonCondition
+        )
+        foreach ($candidate in $buttons) {
+            try {
+                $name = $candidate.Current.Name
+                if ($name -and $name.IndexOf(
+                    "Hide Tomo to tray",
+                    [System.StringComparison]::OrdinalIgnoreCase
+                ) -ge 0) {
+                    $button = $candidate
+                    break
+                }
+            } catch { continue }
+        }
+        if ($button) { break }
+        Start-Sleep -Milliseconds 300
+    } while ((Get-Date) -lt $findDeadline)
+    if (-not $button) { throw "Hide Tomo to tray button not found" }
+
+    $button.GetCurrentPattern(
+        [System.Windows.Automation.InvokePattern]::Pattern
+    ).Invoke()
+    $hideDeadline = (Get-Date).AddSeconds(8)
+    while ([TomoMeasure]::IsWindowVisible($Handle) -and (Get-Date) -lt $hideDeadline) {
+        Start-Sleep -Milliseconds 250
+    }
+    if ([TomoMeasure]::IsWindowVisible($Handle)) {
+        throw "Window did not hide for the hidden footprint run"
+    }
+    Start-Sleep -Seconds 2
+}
+
+if ($Fresh) { Clear-TomoData }
+Get-Process tomo -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 500
+
 $process = Start-Process -FilePath $Exe -PassThru
 $deadline = (Get-Date).AddSeconds(20)
 $handle = [IntPtr]::Zero
@@ -76,8 +156,24 @@ do {
 } while ($handle -eq [IntPtr]::Zero -and -not $process.HasExited -and (Get-Date) -lt $deadline)
 if ($process.HasExited) { throw "App exited during launch" }
 if ($handle -eq [IntPtr]::Zero) { throw "App window did not appear" }
+
+# A cold WebView2 start can take several seconds before the window is shown.
+$visibleDeadline = (Get-Date).AddSeconds(15)
+while (
+    -not [TomoMeasure]::IsWindowVisible($handle) -and
+    -not $process.HasExited -and
+    (Get-Date) -lt $visibleDeadline
+) {
+    Start-Sleep -Milliseconds 300
+}
+if ($process.HasExited) { throw "App exited while waiting for its first paint" }
+if (-not [TomoMeasure]::IsWindowVisible($handle)) {
+    throw "App window did not become visible; rerun with -Hide to measure the hidden state"
+}
+
 [TomoMeasure]::SetForegroundWindow($handle) | Out-Null
 Start-Sleep -Seconds 6
+if ($Hide) { Hide-TomoWindow -Handle $handle }
 
 $rootId = $process.Id
 $processIds = Get-ProcessTreeIds -RootId $rootId
@@ -129,6 +225,8 @@ Write-Host ""
 $rows | Sort-Object WorkingSetMB -Descending | Format-Table -AutoSize
 Write-Host ("Totals: working set {0:N1} MB | private working set {1:N1} MB | private commit {2:N1} MB" -f $totalWorkingSet, $totalPrivateWorkingSet, $totalPrivateCommit)
 Write-Host ("CPU over {0:N1}s: {1:N2}% of all cores ({2:N2}% of one core)" -f $elapsed, $totalCpuPercent, $singleCorePercent)
+$state = if ($visible) { "visible" } else { "hidden" }
+Write-Host ("State: {0}" -f $state)
 Write-Host ("Window: {0}x{1} visible={2} topmost={3}" -f ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top), $visible, $topmost)
 
 $null = $process.CloseMainWindow()

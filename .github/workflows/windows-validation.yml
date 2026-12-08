@@ -1,0 +1,139 @@
+name: Windows runtime validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-validation.yml"
+      - "src/**"
+      - "src-tauri/**"
+      - "scripts/validate-window.ps1"
+      - "scripts/measure-app.ps1"
+      - "scripts/diagnose-windows-launch.ps1"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Launch, window controls, and footprint
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run model tests and build the frontend
+        run: npm run check
+
+      - name: Build the Windows executable
+        run: npm run tauri build -- --no-bundle
+
+      - name: Ensure the WebView2 runtime
+        shell: pwsh
+        run: |
+          $keys = @(
+            "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+            "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          )
+          $installed = $false
+          foreach ($key in $keys) {
+            $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
+            if ($entry -and $entry.pv) {
+              $installed = $true
+              Write-Host "WebView2 $($entry.pv) at $key"
+            }
+          }
+          if (-not $installed) {
+            Write-Host "WebView2 runtime missing; installing the Evergreen bootstrapper."
+            $installer = Join-Path $env:TEMP "MicrosoftEdgeWebview2Setup.exe"
+            Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $installer
+            Start-Process -FilePath $installer -ArgumentList "/silent", "/install" -Wait
+          }
+
+      - name: Record the Windows environment
+        shell: pwsh
+        run: |
+          "OS: $((Get-CimInstance Win32_OperatingSystem).Caption) $((Get-CimInstance Win32_OperatingSystem).Version)"
+          "CPU: $((Get-CimInstance Win32_Processor).Name)"
+          "Logical processors: $([Environment]::ProcessorCount)"
+          "RAM: $([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)) GB"
+          "Display: $((Get-CimInstance Win32_VideoController | Select-Object -First 1).Name)"
+          Get-ChildItem "src-tauri\target\release\tomo.exe" | Select-Object FullName, Length, LastWriteTime
+
+      - name: Diagnose the Windows launch
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          ./scripts/diagnose-windows-launch.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
+            Tee-Object -FilePath diagnose-launch.log
+
+      - name: Validate window and tray controls
+        shell: pwsh
+        run: |
+          ./scripts/validate-window.ps1 -Exe "src-tauri/target/release/tomo.exe" *>&1 |
+            Tee-Object -FilePath validate-window.log
+
+      - name: Measure the visible footprint
+        shell: pwsh
+        run: |
+          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 -Fresh *>&1 |
+            Tee-Object -FilePath measure-visible.log
+
+      - name: Measure the hidden footprint
+        shell: pwsh
+        run: |
+          ./scripts/measure-app.ps1 -Exe "src-tauri/target/release/tomo.exe" -Seconds 30 -Fresh -Hide *>&1 |
+            Tee-Object -FilePath measure-hidden.log
+
+      - name: Publish the footprint lines
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @("measure-visible.log", "measure-hidden.log")) {
+            if (Test-Path $name) {
+              "### $name" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+              Get-Content $name |
+                Where-Object { $_ -match "^(Totals:|CPU over |State:|Window:)" } |
+                Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            }
+          }
+
+      - name: Upload the executable and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tomo-windows-runtime
+          path: |
+            src-tauri/target/release/tomo.exe
+            diagnose-launch.log
+            measure-hidden.log
+            measure-visible.log
+            validate-window.log
+          if-no-files-found: warn
+          retention-days: 14
