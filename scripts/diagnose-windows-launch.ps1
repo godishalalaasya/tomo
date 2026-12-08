@@ -127,6 +127,14 @@ if (Test-Path $dataDir) {
     Write-Host "WebView2 user data exists=$(Test-Path $webviewData)"
 }
 
+$appStorageDir = Join-Path $env:APPDATA "com.tomo.study\storage"
+Write-Host "App storage dir: $appStorageDir exists=$(Test-Path $appStorageDir)"
+if (Test-Path $appStorageDir) {
+    $storageFiles = Get-ChildItem $appStorageDir -File
+    Write-Host "  storage files=$($storageFiles.Count)"
+    $storageFiles | ForEach-Object { Write-Host "  $($_.Name)" }
+}
+
 if ($handle -ne [IntPtr]::Zero) {
     Write-Host "Before ShowWindow visible=$([TomoDiag]::IsWindowVisible($handle)) iconic=$([TomoDiag]::IsIconic($handle))"
     [TomoDiag]::ShowWindow($handle, 5) | Out-Null

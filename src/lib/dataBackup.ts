@@ -6,8 +6,9 @@
  * can migrate an old backup instead of guessing at its shape.
  *
  * This module is pure: it never touches the DOM or a real browser. The App
- * passes `window.localStorage`, downloads the file, and performs the reload
- * after a successful import.
+ * passes the app storage facade, downloads the file, and performs the reload
+ * after a successful import. In the Tauri build the actual write is one native
+ * transaction; the browser fallback applies the same values to local storage.
  */
 
 import { normalizeGrowth, normalizePath } from "../path/model";

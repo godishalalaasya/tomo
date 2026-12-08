@@ -45,6 +45,9 @@ jobs:
       - name: Run model tests and build the frontend
         run: npm run check
 
+      - name: Run Rust storage tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
       - name: Check the Windows Rust build
         run: cargo check --manifest-path src-tauri/Cargo.toml
 

@@ -5,8 +5,9 @@ A private, local-first Windows study companion: an original boar-masked warrior 
 ![status](https://img.shields.io/badge/version-v0.8.0-teal) ![platform](https://img.shields.io/badge/platform-Windows%2011-blue) ![stack](https://img.shields.io/badge/Tauri%20v2-React%2019-orange) ![privacy](https://img.shields.io/badge/telemetry-none-green)
 
 > **Status:** All six build phases are implemented (`v0.8.0`), Windows CI passes, and [`v0.8.0` is published as a pre-release](https://github.com/godishalalaasya/tomo/releases/tag/v0.8.0) with the CI-built executable, NSIS installer, portable zip, and SHA-256 checksums.
-> `main` also carries post-`v0.8.0` data-safety hardening: schema-versioned local
-> values, one-file JSON export/import with validation and rollback, and a visible
+> `main` also carries post-`v0.8.0` data-safety hardening: schema-versioned
+> values stored in atomic local JSON files under the app data directory,
+> one-file JSON export/import with validation and rollback, and a visible
 > summon-hotkey fallback notice.
 > **Not yet done:** the hands-on walkthrough on the target machine (Phases 2–6), target-built checksums, code signing, and promotion of the pre-release to a final release. See [Remaining tasks](#remaining-tasks).
 
@@ -88,7 +89,11 @@ Legend: ✅ done · ⬜ not started · 🟡 blocked on target machine · 🔧 pl
   later releases cannot corrupt older data. Legacy unwrapped values migrate on
   read; this build refuses to overwrite values from a newer schema. Live on
   `main`; the next tagged release will include it.
-- [ ] 🔧 Consider moving storage from WebView local storage to **files in the app data directory** (written atomically from Rust) or SQLite. WebView storage can be cleared by profile resets and is not truly crash-atomic.
+- [x] ✅ Move storage from WebView local storage to **atomic JSON files in the
+  app data directory**, written from Rust through a temporary file and rename.
+  Each value keeps a previous-good `.bak` slot; legacy WebView values migrate
+  once on first launch and the migration retries safely if it is interrupted.
+  Live on `main`; the next tagged release will include it.
 - [x] ✅ Show a visible message when the **hotkey conflict falls back to the default**, instead of failing silently. Settings keeps the notice visible until a working hotkey is chosen.
 
 ### 4. Quality and testing
@@ -168,7 +173,7 @@ Five short, event-driven, CSS/SVG-only animations: front flip, boar charge, vict
 
 - Window position and size memory, clamped to the visible monitor work area.
 - Opt-in **Start with Windows** (one `HKCU` Run entry) and **Start hidden in the tray** (`--hidden` also supported).
-- Crash-safe local storage with a previous-good backup slot per value and a verified **Clear local data**.
+- Crash-safe local storage in atomic JSON files under the app data directory, with a previous-good backup slot per value and a verified **Clear local data**.
 - Every stored app value carries a schema version; legacy values migrate on read and a newer schema is never overwritten.
 - **Export data** writes tasks, sessions, the study path, ranks, looks, schedules, presets, voice preferences, and opted-in transcripts to one JSON file. **Import data** validates the entire file, rolls back on write failure, and reloads.
 - A summon-hotkey conflict falls back to the default and leaves a visible notice in Settings.
@@ -229,7 +234,7 @@ npm run tauri dev
 npm run check
 ```
 
-**Stack:** Tauri v2 (Rust + system WebView2) · React 19 + TypeScript + Vite · inline SVG art · local WebView storage with backup slots (no account, no cloud sync).
+**Stack:** Tauri v2 (Rust + system WebView2) · React 19 + TypeScript + Vite · inline SVG art · atomic local JSON files in the app data directory with backup slots (no account, no cloud sync).
 
 ---
 
@@ -252,8 +257,8 @@ npm run verify:release
 
 | Workflow | What it checks |
 |---|---|
-| [Windows release validation](.github/workflows/windows-release.yml) | Model tests including schema and backup checks, frontend build, `cargo check`, release build, packaging, `verify:release`, silent NSIS install/launch/uninstall, portable zip launch, titlebar and hide-to-tray checks. |
-| [Windows runtime validation](.github/workflows/windows-validation.yml) | Builds and launches the exe; checks minimize/restore, maximize/restore, hide-to-tray, window-state persistence across restart, hidden-launch no-flash, autostart/start-hidden toggles, and idle footprint. |
+| [Windows release validation](.github/workflows/windows-release.yml) | Model tests including schema, backup, and file-migration checks, Rust storage tests, frontend build, `cargo check`, release build, packaging, `verify:release`, silent NSIS install/launch/uninstall, portable zip launch, titlebar and hide-to-tray checks. |
+| [Windows runtime validation](.github/workflows/windows-validation.yml) | Runs model and Rust storage tests, then builds and launches the exe; checks minimize/restore, maximize/restore, hide-to-tray, window-state persistence across restart, hidden-launch no-flash, autostart/start-hidden toggles, and idle footprint. |
 
 Latest `v0.8.0` runs (2026-12-08) both passed: [release validation](https://github.com/godishalalaasya/tomo/actions/runs/48009082779), [runtime validation](https://github.com/godishalalaasya/tomo/actions/runs/48009082696). The runtime run also saved and restored window bounds across restart, restored a maximized window, kept a `--hidden` launch out of sight, and added/removed the Windows Run entry and start-hidden flag. Final CI idle samples: 75.6 MB visible / 75.8 MB hidden private working set at 0.10% / 0.07% of all cores. These are **CI numbers, not target-machine measurements**. The pre-release assets are these exact CI builds; their SHA-256 hashes are attached as `checksums.txt`.
 
@@ -288,8 +293,8 @@ Per-phase cost estimates are in each phase report under [`docs/`](docs/).
 
 ## Privacy
 
-- Tasks, sessions, path data, presets, schedules, and preferences stay on this machine, each with a local previous-good backup. **Export data** writes them to one local JSON file; **Import data** validates the whole file before replacing anything and rolls back on failure. **Clear local data** removes both slots and re-counts what remains.
-- Every stored app value in WebView storage carries a schema version and migrates forward on read. A newer schema is never overwritten by an older build.
+- Tasks, sessions, path data, presets, schedules, and preferences stay on this machine in atomic local JSON files under `%APPDATA%\com.tomo.study\storage`, each with a local previous-good backup. On first launch after the upgrade, older WebView values migrate into the app data folder. **Export data** writes them to one local JSON file; **Import data** validates the whole file before replacing anything and rolls back on failure. **Clear local data** removes both slots and re-counts what remains.
+- Every stored app value carries a schema version and migrates forward on read. A newer schema is never overwritten by an older build.
 - No account, telemetry, screen capture, or keystroke capture.
 - The production CSP allows only local assets and Tauri IPC.
 - Activity awareness is opt-in and reads only fullscreen state, Windows notification state, and idle seconds.

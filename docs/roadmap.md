@@ -432,21 +432,29 @@ target-build hashes are claimed until they run.
 
 ### Post-Phase 6 data-safety hardening (on `main`, unreleased)
 
-- Every app value in WebView storage now uses a schema envelope (`tomoSchema: 1`). Legacy
-  unwrapped values migrate on read, so upgrading never drops existing data.
-  This build refuses to overwrite a value written by a newer schema.
+- Every app value now lives in its own JSON file under
+  `<app data>/storage/`, written from Rust through a temporary file, flush, and
+  atomic rename. Each value keeps a previous-good `.json.bak` slot, and Rust
+  refuses to overwrite a value from a newer schema.
+- Every value uses a schema envelope (`tomoSchema: 1`). Legacy unwrapped values
+  migrate on read, so upgrading never drops existing data. On the first launch
+  after this change, legacy WebView local-storage values are copied into the
+  file store once; a marker and a retry-safe merge prevent duplicates and
+  overwrites if migration is interrupted.
 - Settings can export all local data to one JSON file and import it back. Import
   validates every entry before writing, rejects unknown keys and newer schemas,
-  snapshots the affected primary/backup slots, restores them if any write
-  fails, and reloads Tomo after a successful import.
+  then sends one native transaction that snapshots the affected primary/backup
+  slots, restores them if any write fails, and reloads Tomo after success.
 - A summon-hotkey conflict now falls back to the default and leaves a
   persistent notice in Settings instead of a transient error.
-- Data-backup model suite: 30/30 checks (`npm run test:backup`), alongside
-  20/20 hardening checks (`npm run test:hardening`) and the existing Phase 2–5
-  suites. TypeScript production build passes.
+- Data-backup model suite: 30/30 checks (`npm run test:backup`), file-storage
+  migration and facade checks: 13/13 (`npm run test:file-storage`), Rust storage
+  tests for atomic writes, backup rotation, schema protection, import, and
+  clear, alongside 20/20 hardening checks (`npm run test:hardening`) and the
+  existing Phase 2–5 suites. TypeScript production build passes.
 - No background work, polling, or network calls were added. Export and import
-  are user-initiated and touch only the local WebView storage; downloaded
-  backups are plain local files.
+  are user-initiated; backups are plain local files and no data leaves the
+  machine.
 - This work is on `main` but not in the published `v0.8.0` assets; it will ship
   with the next tag. Interactive download/file-picker behavior still needs the
   target-machine walkthrough.
@@ -494,9 +502,10 @@ pending in the [Phase 5 report](./phase-5-report.md).
 Phase 6 `v0.8.0` adds no polling loop or background job. It reads one registry
 value and three small local files at startup, saves window bounds on move/resize/
 hide/quit with a 500 ms throttle, and keeps one previous-good backup slot per
-local JSON value. The expected idle cost is effectively zero; the target
-measurement and the autostart/hidden-launch checks remain pending in the
-[Phase 6 report](./phase-6-report.md).
+local JSON value. The post-release file store adds one startup read of a few
+small JSON files and debounced atomic writes; the expected idle cost is
+effectively zero. The target measurement and the autostart/hidden-launch checks
+remain pending in the [Phase 6 report](./phase-6-report.md).
 
 | Area | Expected impact | Guardrail |
 |---|---|---|

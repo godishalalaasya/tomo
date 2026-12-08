@@ -86,9 +86,10 @@ function Clear-TomoData {
     if (Test-Path $dataDir) { throw "Could not clear $dataDir" }
 
     # The native shell remembers launch visibility, start-hidden, and window
-    # bounds outside WebView storage. Reset them so a fresh measurement starts
-    # with the default visible window instead of inheriting an earlier run.
+    # bounds outside app storage. Reset them so a fresh measurement starts with
+    # the default visible window instead of inheriting an earlier run.
     $configDir = Join-Path $env:APPDATA "com.tomo.study"
+    Remove-Item (Join-Path $configDir "storage") -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($name in @("visibility.txt", "start-hidden.txt", "window-state.json")) {
         Remove-Item (Join-Path $configDir $name) -Force -ErrorAction SilentlyContinue
     }

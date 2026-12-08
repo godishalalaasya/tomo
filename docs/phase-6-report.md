@@ -66,7 +66,15 @@ target performance numbers or target-build artifact hashes are claimed yet.
 
 ### Crash-safe local persistence and verified clear
 
-- `src/lib/storage.ts` wraps WebView local storage:
+**Post-`v0.8.0` update on `main`:** every app value now lives in an atomic JSON
+file under `<app data>/storage/` (primary plus `.json.bak`), written from Rust
+through a temporary file, flush, and rename. Legacy WebView values copy into the
+file store once on first launch. The schema and backup rules below still apply;
+the WebView is no longer the source of truth. `npm run test:file-storage` covers
+the migration planner, and `cargo test` covers atomic writes, backup rotation,
+schema refusal, import, and clear.
+
+- Before that update, `src/lib/storage.ts` wrapped WebView local storage:
   - reads try the primary key, then `${key}.bak`, then a normalized default;
   - writes keep the previous valid value in `${key}.bak`;
   - a corrupt primary value never replaces a good backup;
@@ -76,14 +84,14 @@ target performance numbers or target-build artifact hashes are claimed yet.
   tasks, sessions, study path, ranks/looks, schedules, Pomodoro presets,
   settings, voice preferences, and retained transcripts all get the same
   recovery behavior.
-- **Clear local data** removes every key beginning with `tomo.`, including
-  backups, then re-counts remaining keys. Settings reports the number removed
-  and warns if anything remains. The native reset also resets the summon and
-  push-to-talk shortcuts, visibility mode, `start-hidden.txt`, and the Windows
-  Run entry.
-- Clearing is verified by re-reading the storage key list, not by assuming every
-  `removeItem` call worked. A storage implementation that silently ignores a
-  removal is reported as remaining data.
+- **Clear local data** removes every file slot beginning with `tomo.` (primary
+  and `.json.bak`), plus any legacy WebView keys, then re-counts remaining
+  slots. Settings reports the number removed and warns if anything remains. The
+  native reset also resets the summon and push-to-talk shortcuts, visibility
+  mode, `start-hidden.txt`, and the Windows Run entry.
+- Clearing is verified by re-reading the storage file list, not by assuming every
+  removal call worked. A storage implementation that silently ignores a removal
+  is reported as remaining data.
 
 ### Security, privacy, and accessibility review
 

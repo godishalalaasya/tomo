@@ -1,5 +1,9 @@
 /**
- * Small, crash-tolerant wrapper around WebView local storage.
+ * Small, crash-tolerant wrapper around a StorageLike implementation.
+ *
+ * In the app, StorageLike is backed by atomic JSON files in the app data
+ * directory (see `fileStorage.ts`); tests and the browser fallback use a plain
+ * local-storage-shaped object.
  *
  * Every app value is written inside a small schema envelope:
  *

@@ -5,6 +5,7 @@ import { inTauri } from "./tauri";
 export const VISIBILITY_EVENT = "tomo://visibility";
 export const SUMMON_EVENT = "tomo://summon";
 export const COMPACT_EVENT = "tomo://compact";
+export const QUIT_EVENT = "tomo://quit-requested";
 export const PTT_START_EVENT = "tomo://ptt-start";
 export const PTT_STOP_EVENT = "tomo://ptt-stop";
 

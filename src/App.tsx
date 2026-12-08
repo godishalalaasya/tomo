@@ -15,6 +15,7 @@ import {
   errorMessage,
   foregroundIsFullscreen,
   getLaunchPreferences,
+  QUIT_EVENT,
   quitTomo,
   setAutostart,
   setCompactWindow,
@@ -33,7 +34,6 @@ import {
   makeId,
 } from "./lib/format";
 import {
-  applyBackup,
   backupFileName,
   createBackup,
   describeBackup,
@@ -43,11 +43,19 @@ import {
 } from "./lib/dataBackup";
 import { APP_VERSION } from "./lib/appInfo";
 import { downloadTextFile } from "./lib/download";
+import {
+  clearAppData,
+  flushAppStorage,
+  getAppStorage,
+  importAppData,
+  subscribeStorageWarning,
+  takeStorageWarning,
+} from "./lib/fileStorage";
 import { DEFAULT_SUMMON_HOTKEY, formatHotkey } from "./lib/hotkey";
 import { normalizeSessions, normalizeTasks } from "./lib/records";
 import { defaultSettings, normalizeSettings } from "./lib/settings";
 import { playBreakChime } from "./lib/sound";
-import { clearAppStorage, removeStoredValue } from "./lib/storage";
+import { removeStoredValue } from "./lib/storage";
 import { inTauri } from "./lib/tauri";
 import { useActivityAwareness } from "./lib/useActivityAwareness";
 import { useIdleAnimation } from "./lib/useIdleAnimation";
@@ -289,6 +297,9 @@ function App() {
 
   const playEntranceRef = useRef(playEntrance);
   playEntranceRef.current = playEntrance;
+  const quitRef = useRef<() => void>(() => {});
+  // `quit` is hoisted, so the tray request can flush through the same path.
+  quitRef.current = () => void quit();
 
   useEffect(() => {
     return () => {
@@ -300,6 +311,16 @@ function App() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const warning = takeStorageWarning();
+    if (warning) setToast(warning);
+    return subscribeStorageWarning((message) => setToast(message));
+  }, []);
+
+  useEffect(() => {
+    if (!windowVisible) void flushAppStorage();
+  }, [windowVisible]);
 
   // Voice is opt-in per launch: register the accelerator only when the saved
   // config is enabled and consent is present.
@@ -317,7 +338,7 @@ function App() {
   // saved history instead of leaving stale text behind.
   useEffect(() => {
     if (voice.retainTranscripts) return;
-    removeStoredValue(window.localStorage, "tomo.voice.history.v1");
+    removeStoredValue(getAppStorage(), "tomo.voice.history.v1");
     if (voiceHistory.length > 0) setVoiceHistory([]);
   }, [setVoiceHistory, voice.retainTranscripts, voiceHistory.length]);
 
@@ -349,6 +370,7 @@ function App() {
             setCompact(event.payload),
           ),
         );
+        unlisteners.push(await listen(QUIT_EVENT, () => quitRef.current()));
 
         if (!active) return;
 
@@ -1289,7 +1311,7 @@ function App() {
 
   function exportData() {
     try {
-      const backup = createBackup(window.localStorage, {
+      const backup = createBackup(getAppStorage(), {
         appVersion: APP_VERSION,
       });
       if (Object.keys(backup.values).length === 0) {
@@ -1332,7 +1354,8 @@ function App() {
       return;
     }
 
-    const result = applyBackup(window.localStorage, parsed.values);
+    await flushAppStorage();
+    const result = await importAppData(parsed.values);
     if (!result.ok) {
       const failed = result.failedKey
         ? result.failedKey.replace(/^tomo\./, "").replace(/\.v\d+$/, "")
@@ -1375,6 +1398,7 @@ function App() {
 
   async function quit() {
     try {
+      await flushAppStorage();
       await quitTomo();
     } catch (error) {
       setToast(errorMessage(error));
@@ -1426,7 +1450,7 @@ function App() {
     );
     if (!confirmed) return;
 
-    const report = clearAppStorage(window.localStorage);
+    const report = await clearAppData();
 
     setTasks(defaultTasks.map((task) => ({ ...task })));
     setSessions([]);

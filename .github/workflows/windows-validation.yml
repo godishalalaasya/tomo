@@ -53,6 +53,9 @@ jobs:
       - name: Run model tests and build the frontend
         run: npm run check
 
+      - name: Run Rust storage tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
       - name: Build the Windows executable
         run: npm run tauri build -- --no-bundle
 

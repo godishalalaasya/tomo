@@ -385,29 +385,38 @@ if (-not (Test-Path -LiteralPath $Exe)) { throw "Missing executable: $Exe" }
 $script:exe = (Resolve-Path -LiteralPath $Exe).Path
 
 # ── Baseline reset ─────────────────────────────────────────────────────
-# Each check needs a known visibility mode. Back up the app's local storage
-# (small; tasks and sessions are user data) and restore it when the run ends.
-$storageRoot = Join-Path $env:LOCALAPPDATA "com.tomo.study\EBWebView\Default\Local Storage"
-$modeFile = Join-Path $env:APPDATA "com.tomo.study\visibility.txt"
+# Each check needs a known visibility mode. Back up the app's file storage and
+# any legacy WebView storage (small; tasks and sessions are user data) and
+# restore them when the run ends.
+$appDataRoot = Join-Path $env:APPDATA "com.tomo.study"
+$storageRoot = Join-Path $appDataRoot "storage"
+$webviewStorageRoot = Join-Path $env:LOCALAPPDATA "com.tomo.study\EBWebView\Default\Local Storage"
+$modeFile = Join-Path $appDataRoot "visibility.txt"
 $backupRoot = Join-Path $env:TEMP "tomo-validation-backup"
 Get-Process tomo -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -like "*com.tomo.study*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 3
-if (-not (Test-Path -LiteralPath (Join-Path $backupRoot "LocalStorage"))) {
+$backupMarker = Join-Path $backupRoot "ready"
+if (-not (Test-Path -LiteralPath $backupMarker)) {
     if (Test-Path -LiteralPath $backupRoot) { Remove-Item -LiteralPath $backupRoot -Recurse -Force }
     New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
     if (Test-Path -LiteralPath $storageRoot) {
-        Copy-Item -LiteralPath $storageRoot -Destination (Join-Path $backupRoot "LocalStorage") -Recurse -Force
+        Copy-Item -LiteralPath $storageRoot -Destination (Join-Path $backupRoot "Storage") -Recurse -Force
+    }
+    if (Test-Path -LiteralPath $webviewStorageRoot) {
+        Copy-Item -LiteralPath $webviewStorageRoot -Destination (Join-Path $backupRoot "LocalStorage") -Recurse -Force
     }
     if (Test-Path -LiteralPath $modeFile) {
         Copy-Item -LiteralPath $modeFile -Destination (Join-Path $backupRoot "visibility.txt") -Force
     }
+    New-Item -ItemType File -Path $backupMarker -Force | Out-Null
 }
 if (Test-Path -LiteralPath $storageRoot) { Remove-Item -LiteralPath $storageRoot -Recurse -Force }
+if (Test-Path -LiteralPath $webviewStorageRoot) { Remove-Item -LiteralPath $webviewStorageRoot -Recurse -Force }
 if (Test-Path -LiteralPath $modeFile) { Remove-Item -LiteralPath $modeFile -Force }
-Write-Host "Baseline reset: local storage backed up and cleared for a deterministic run." -ForegroundColor DarkGray
+Write-Host "Baseline reset: file storage and legacy WebView storage backed up and cleared for a deterministic run." -ForegroundColor DarkGray
 
 Write-Host "Tomo summon validation" -ForegroundColor Cyan
 Write-Host "Executable: $script:exe"
@@ -621,8 +630,12 @@ Stop-Tomo $proc
 # ── Restore the user's profile ─────────────────────────────────────────
 Start-Sleep -Seconds 2
 if (Test-Path -LiteralPath $storageRoot) { Remove-Item -LiteralPath $storageRoot -Recurse -Force -ErrorAction SilentlyContinue }
+if (Test-Path -LiteralPath $webviewStorageRoot) { Remove-Item -LiteralPath $webviewStorageRoot -Recurse -Force -ErrorAction SilentlyContinue }
+if (Test-Path -LiteralPath (Join-Path $backupRoot "Storage")) {
+    Copy-Item -LiteralPath (Join-Path $backupRoot "Storage") -Destination $storageRoot -Recurse -Force
+}
 if (Test-Path -LiteralPath (Join-Path $backupRoot "LocalStorage")) {
-    Copy-Item -LiteralPath (Join-Path $backupRoot "LocalStorage") -Destination $storageRoot -Recurse -Force
+    Copy-Item -LiteralPath (Join-Path $backupRoot "LocalStorage") -Destination $webviewStorageRoot -Recurse -Force
 }
 if (Test-Path -LiteralPath (Join-Path $backupRoot "visibility.txt")) {
     Copy-Item -LiteralPath (Join-Path $backupRoot "visibility.txt") -Destination $modeFile -Force

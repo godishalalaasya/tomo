@@ -9,6 +9,8 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+mod storage;
+
 const DEFAULT_WIDTH: f64 = 1180.0;
 const DEFAULT_HEIGHT: f64 = 760.0;
 const MIN_WIDTH: f64 = 980.0;
@@ -974,7 +976,14 @@ pub fn run() {
             set_start_hidden,
             quit_tomo,
             foreground_is_fullscreen,
-            activity_snapshot
+            activity_snapshot,
+            storage::storage_load,
+            storage::storage_write,
+            storage::storage_write_backup,
+            storage::storage_remove,
+            storage::storage_clear,
+            storage::storage_mark_legacy_migrated,
+            storage::storage_import
         ])
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -1081,10 +1090,20 @@ pub fn run() {
                     "tray-hide" => hide_main(app),
                     "tray-quit" => {
                         save_window_state(app);
-                        app.state::<AppState>()
-                            .quitting
-                            .store(true, Ordering::SeqCst);
-                        app.exit(0);
+                        // Let the webview flush its debounced file writes before
+                        // exiting. If it cannot answer, force the quit below so
+                        // the tray item never becomes a no-op.
+                        let _ = app.emit("tomo://quit-requested", ());
+                        let handle = app.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(Duration::from_secs(2));
+                            handle
+                                .state::<AppState>()
+                                .quitting
+                                .store(true, Ordering::SeqCst);
+                            save_window_state(&handle);
+                            handle.exit(0);
+                        });
                     }
                     _ => {}
                 })

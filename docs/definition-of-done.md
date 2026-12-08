@@ -39,6 +39,9 @@ recorded in [phase-0-report.md](./phase-0-report.md).
   signal, or AI action changes it silently.
 - Every path edit (create, rename, reorder, split, delete) is reversible with
   undo, including accepted AI suggestions.
+- Every persisted app value lives in an atomic JSON file under the app data
+  directory, each with a previous-good backup slot. Legacy WebView values migrate
+  once on first launch.
 - All local data can be exported to one JSON file and imported back. Import
   validates the whole file, rejects unknown keys and newer schemas, rolls back
   on write failure, and reloads the app.
