@@ -22,6 +22,7 @@ public static class TomoPersist {
   [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
 
   public static IntPtr FindAppWindow(int pid) {
     IntPtr found = IntPtr.Zero;
@@ -108,6 +109,9 @@ function Start-Tomo([switch]$Hidden) {
         if (-not [TomoPersist]::IsWindowVisible($handle)) {
             throw "App window did not become visible"
         }
+        [TomoPersist]::ShowWindow($handle, 5) | Out-Null
+        [TomoPersist]::SetForegroundWindow($handle) | Out-Null
+        Start-Sleep -Milliseconds 300
     }
 
     return [pscustomobject]@{ Process = $process; Handle = $handle }
@@ -158,6 +162,21 @@ function Invoke-Button($name) {
         Start-Sleep -Milliseconds 250
     } while ((Get-Date) -lt $deadline)
     throw "Button not found: $name"
+}
+
+function Invoke-StateButton($name, $test, $label) {
+    # A click can land while the WebView or window is still settling. Retry the
+    # action instead of failing on one missed invocation.
+    $overallDeadline = (Get-Date).AddSeconds(20)
+    do {
+        Invoke-Button $name
+        $attemptDeadline = (Get-Date).AddSeconds(4)
+        do {
+            if (& $test) { return }
+            Start-Sleep -Milliseconds 200
+        } while ((Get-Date) -lt $attemptDeadline)
+    } while ((Get-Date) -lt $overallDeadline)
+    throw "Timed out waiting for $label"
 }
 
 function Read-SavedState {
@@ -232,9 +251,8 @@ if ([math]::Abs($saved.width - $restoredClient.Width) -gt 8 -or [math]::Abs($sav
 
 # 2. Maximize through the titlebar so Tauri records the state, wait for the
 # save, then relaunch and confirm the maximized state.
-$handle = $second.Handle
-Invoke-Button "Maximize window"
-Wait-For { [TomoPersist]::IsZoomed($second.Handle) } "window to maximize" 8
+Invoke-StateButton "Maximize window" `
+    { [TomoPersist]::IsZoomed($second.Handle) } "the window to maximize"
 Wait-For { (Read-SavedState).maximized } "the maximized state to save" 8
 $maxSaved = Read-SavedState
 "persistence maximized-saved maximized=$($maxSaved.maximized)"
